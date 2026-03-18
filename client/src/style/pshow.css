@@ -1,0 +1,93 @@
+/* ---------- PSHOW PAGE ---------- */
+
+.pshow-page {
+  padding: 40px 60px 80px;
+}
+
+/* HEADER */
+.pshow-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 40px;
+}
+
+.pshow-title {
+  font-size: 36px;
+  font-weight: 600;
+}
+
+.pshow-breadcrumb {
+  font-size: 14px;
+  color: #666;
+  margin-top: 6px;
+}
+
+/* SORT BAR */
+.pshow-sort {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  font-size: 14px;
+}
+
+.pshow-sort span {
+  cursor: pointer;
+  color: #222;
+}
+
+.pshow-sort .active {
+  font-weight: 600;
+}
+
+.pshow-filter-btn {
+  padding: 8px 16px;
+  border-radius: 20px;
+  border: 1px solid #000;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* GRID */
+.pshow-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 60px;
+  justify-items: center;
+}
+
+/* ---------- RESPONSIVE ---------- */
+
+@media (max-width: 1200px) {
+  .pshow-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .pshow-page {
+    padding: 30px 20px;
+  }
+
+  .pshow-header {
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .pshow-sort {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .pshow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .featured-collection_products-card {
+    width: 100%;
+  }
+
+  .featured-collection_products-button {
+    width: 100%;
+  }
+}

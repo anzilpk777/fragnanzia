@@ -1,0 +1,181 @@
+
+
+/* ================= HERO ================= */
+.hero {
+  max-width: 1200px;       /* laptop width */
+  margin: 30px auto;
+  padding: 50px;
+
+  background: linear-gradient(135deg, #063b4c, #1d4e5f);
+  border-radius: 16px;
+  color: white;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+  position: relative;
+}
+
+.hero-left h1 {
+  font-size: 36px;
+  line-height: 1.2;
+}
+
+.hero-left p {
+  margin: 15px 0 25px;
+  opacity: 0.9;
+}
+
+.shop-btn {
+  padding: 10px 26px;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  background-color: white;
+  color: black;
+}
+
+/* HERO IMAGES */
+.hero-right {
+  display: flex;
+  align-items: center;
+}
+
+.hero-right img {
+  height: 260px;
+}
+
+.img-secondary {
+  margin-left: -50px;
+}
+
+/* DOTS */
+.dots {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  background: #ccc;
+  border-radius: 50%;
+}
+
+.dot.active {
+  background: white;
+}
+
+/* ================= CARDS ================= */
+.cards {
+  max-width: 1200px;
+  margin: 30px auto;
+
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.card {
+  background: #e9e6e6df;
+  border-radius: 14px;
+  padding: 20px;
+  position: relative;
+  height: 180px;
+  color: black;
+}
+
+.card img {
+  position: absolute;
+  right: 20px;
+  bottom: 10px;
+  height: 120px;
+}
+
+.center {
+  background: #e9e6e6df;
+}
+
+.badge {
+  background: #083c52;
+  color: white;
+  border-radius: 50%;
+  width: 70px;
+  height: 70px;
+  border: none;
+  position: absolute;
+  left: 20px;
+  bottom: 20px;
+}
+
+.card h3,
+.card p {
+  padding-right: 160px;
+}
+
+.p1 {
+  height: 150px;
+}
+
+/* ================= TABLET ================= */
+@media (max-width: 992px) {
+  .hero {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .hero-right {
+    justify-content: center;
+  }
+
+  .img-secondary {
+    margin-left: -30px;
+  }
+
+  .cards {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* ================= MOBILE ================= */
+@media (max-width: 576px) {
+  .hero {
+    padding: 30px 20px;
+  }
+
+  .hero-left h1 {
+    font-size: 26px;
+  }
+
+  .hero-right img {
+    height: 180px;
+  }
+
+  .img-secondary {
+    margin-left: -20px;
+  }
+
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .card {
+    height: auto;
+  }
+
+  .card h3,
+  .card p {
+    padding-right: 0;
+  }
+
+  .card img {
+    position: static;
+    margin-top: 10px;
+    height: 100px;
+  }
+}

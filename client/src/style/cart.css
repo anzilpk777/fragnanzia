@@ -1,0 +1,295 @@
+.cart-page {
+  max-width: 1200px;
+  margin: 40px auto;
+  font-family: "Poppins", sans-serif;
+  color: #000;
+}
+
+/* HEADER */
+.cart-header h2 {
+  font-size: 26px;
+  margin-bottom: 4px;
+}
+
+.cart-header p {
+  font-size: 14px;
+  color: #666;
+  margin-bottom: 30px;
+}
+
+/* LAYOUT */
+.cart-layout {
+  display: flex;
+  gap: 30px;
+}
+
+/* LEFT */
+.cart-left {
+  flex: 3;
+}
+
+.cart-item-card {
+  display: flex;
+  gap: 20px;
+  padding: 20px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  margin-bottom: 20px;
+}
+
+.cart-item-card img {
+  width: 100px;
+  height: 120px;
+  object-fit: contain;
+}
+
+.item-info {
+  flex: 1;
+}
+
+.item-info h4 {
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+
+/* QUANTITY */
+.qty-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 4px 10px;
+  margin-bottom: 10px;
+}
+button{
+  color: black;
+}
+
+.qty-box button {
+  background: none;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* PRICE */
+.price-row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.price-now {
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.price-old {
+  text-decoration: line-through;
+  color: #888;
+  font-size: 14px;
+}
+
+.discount {
+  color: green;
+  font-size: 14px;
+}
+
+/* ACTION BUTTONS */
+.action-buttons {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+/* Common button style */
+.btn {
+  width: 220px;
+  height: 60px;
+  font-size: 20px;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  background: transparent;
+  transition: all 0.3s ease;
+}
+
+/* Delete button */
+.btn.delete {
+  border: 3px solid #d61c1c;
+  color: #d61c1c;
+}
+
+.btn.delete:hover {
+  background: #d61c1c;
+  color: #fff;
+}
+
+/* Share button */
+.btn.share {
+  border: 3px solid #000;
+  color: #000;
+}
+
+.btn.share:hover {
+  background: #000;
+  color: #fff;
+}
+
+/* Buy button */
+.btn.buy {
+  background: #002f3f;
+  color: #fff;
+  border: 3px solid #002f3f;
+}
+
+.btn.buy:hover {
+  background: #014a63;
+  border-color: #014a63;
+}
+
+
+/* RIGHT */
+.cart-right {
+  flex: 1;
+  background: #fff;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  height: fit-content;
+}
+
+.cart-right h3 {
+  margin-bottom: 20px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.summary-row.total {
+  font-weight: 700;
+}
+
+.free {
+  color: green;
+}
+
+.checkout-btn {
+  width: 100%;
+  padding: 12px;
+  background: #083c52;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  margin-top: 15px;
+  cursor: pointer;
+}
+
+.secure-text {
+  font-size: 12px;
+  color: #666;
+  margin-top: 10px;
+  text-align: center;
+}
+
+/* ============================= */
+/* TABLET (<= 900px) */
+/* ============================= */
+@media (max-width: 900px) {
+  .cart-layout {
+    flex-direction: column;
+  }
+
+  .cart-right {
+    width: 100%;
+  }
+
+  .btn {
+    width: 180px;
+    height: 52px;
+    font-size: 16px;
+  }
+}
+
+/* ============================= */
+/* MOBILE (<= 600px) */
+/* ============================= */
+@media (max-width: 600px) {
+  .cart-page {
+    padding: 0 12px;
+    margin: 20px auto;
+  }
+
+  .cart-item-card {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .cart-item-card img {
+    width: 120px;
+    height: 140px;
+  }
+
+  .item-info h4 {
+    font-size: 15px;
+  }
+
+  .qty-box {
+    justify-content: center;
+  }
+
+  .price-row {
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .action-buttons {
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+  }
+
+  .btn {
+    width: 100%;
+    height: 48px;
+    font-size: 16px;
+  }
+
+  .cart-right {
+    margin-top: 20px;
+  }
+
+  .summary-row {
+    font-size: 13px;
+  }
+
+  .checkout-btn {
+    font-size: 16px;
+    padding: 14px;
+  }
+}
+
+/* ============================= */
+/* SMALL MOBILE (<= 400px) */
+/* ============================= */
+@media (max-width: 400px) {
+  .cart-header h2 {
+    font-size: 22px;
+  }
+
+  .btn {
+    font-size: 15px;
+  }
+
+  .price-now {
+    font-size: 15px;
+  }
+}

@@ -1,0 +1,101 @@
+/* ===== CONTAINER ===== */
+.collection-row {
+  display: flex;
+  gap: 12px;
+  /* space between cards */
+  padding: 16px;
+  /* ✅ SAME on all sides */
+  height: 480px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+
+.collection-card {
+  position: relative;
+  flex: 0.75;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: pointer;
+
+  transition:
+    flex 0.55s cubic-bezier(0.4, 0, 0.2, 1),
+    filter 0.4s ease;
+}
+
+/* First card active by default */
+.collection-card.active {
+  flex: 1.5;
+}
+
+/* Hover behavior */
+@media (hover: hover) {
+  .collection-row:hover .collection-card {
+    flex: 0.7;
+    filter: brightness(0.85);
+  }
+
+  .collection-row:hover .collection-card:hover {
+    flex: 1.9;
+    filter: brightness(1);
+  }
+
+  .collection-row:not(:hover) .collection-card.active {
+    flex: 1.9;
+    filter: brightness(1);
+  }
+}
+
+
+
+/* ===== IMAGE ===== */
+.collection-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ===== OVERLAY TEXT ===== */
+.overlay-text {
+  position: absolute;
+  left: 16px;
+  bottom: 22px;
+
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: 0.6px;
+
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  z-index: 2;
+}
+
+/* ===== GRADIENT OVERLAY ===== */
+.collection-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top,
+      rgba(0, 0, 0, 0.55),
+      rgba(0, 0, 0, 0.2));
+}
+
+
+
+
+@media (max-width: 768px) {
+  .collection-row {
+    flex-direction: column;
+    height: auto;
+    padding: 16px;
+ 
+    gap: 12px;
+  }
+
+  .collection-card,
+  .collection-card.active {
+    flex: 1;
+    height: 300px;
+  }
+}
