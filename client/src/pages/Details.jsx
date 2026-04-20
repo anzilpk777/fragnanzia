@@ -51,12 +51,7 @@ const Details = () => {
             <button
               className="buy-btn"
               onClick={() =>
-                navigate("/payment", {
-                  state: {
-                    productId: product._id,
-                    qty
-                  }
-                })
+                navigate(`/payment?productId=${encodeURIComponent(product._id)}&qty=${qty}`)
               }
             >
               Purchase Now

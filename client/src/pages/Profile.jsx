@@ -2,14 +2,30 @@ import React, { useState, useEffect } from "react";
 import "../style/profile.css";
 import { FaEyeSlash } from "react-icons/fa";
 import axios from "axios";
+import { useSearchParams } from "react-router-dom";
+import { getAuthUserId } from "../utils/authSession";
+
+const emptyAddressForm = {
+    type: "Home",
+    name: "",
+    phone: "",
+    address: "",
+    city: "",
+    state: "",
+    landmark: "",
+    pincode: "",
+    altPhone: ""
+};
 
 const Profile = () => {
 
-    const user = "69ae62a115595f0cff4981de";
+    const user = getAuthUserId();
+    const [searchParams, setSearchParams] = useSearchParams();
 
-    const [activeTab, setActiveTab] = useState("profile");
+    const [activeTab, setActiveTab] = useState(searchParams.get("tab") || "profile");
     const [isEditing, setIsEditing] = useState(false);
     const [showAddressForm, setShowAddressForm] = useState(false);
+    const [editingAddressId, setEditingAddressId] = useState(null);
 
     const [profile, setProfile] = useState({
         name: "",
@@ -21,27 +37,31 @@ const Profile = () => {
     });
 
     const [addresses, setAddresses] = useState([]);
-
-    const [addressForm, setAddressForm] = useState({
-        type: "Home",
-        name: "",
-        phone: "",
-        address: "",
-        city: "",
-        state: "",
-        landmark: "",
-        pincode: "",
-        altPhone: ""
-    });
+    const [orders, setOrders] = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(false);
+    const [addressForm, setAddressForm] = useState(emptyAddressForm);
 
     /* Fetch profile + address */
 
     useEffect(() => {
 
+        if (!user) return;
+
         fetchProfile();
         fetchAddress();
+        fetchOrders();
 
-    }, []);
+    }, [user]);
+
+    useEffect(() => {
+
+        const tab = searchParams.get("tab");
+
+        if (tab === "profile" || tab === "address" || tab === "orders") {
+            setActiveTab(tab);
+        }
+
+    }, [searchParams]);
 
     const fetchProfile = async () => {
 
@@ -77,6 +97,40 @@ const Profile = () => {
 
     };
 
+    const fetchOrders = async () => {
+
+        setOrdersLoading(true);
+
+        try {
+
+            const res = await axios.get(`http://localhost:5000/api/orders/${user}`);
+
+            setOrders(Array.isArray(res.data) ? res.data : []);
+
+        } catch (error) {
+
+            console.log("Error loading orders");
+            setOrders([]);
+
+        } finally {
+
+            setOrdersLoading(false);
+
+        }
+
+    };
+
+    const changeTab = (tab) => {
+
+        setActiveTab(tab);
+        setSearchParams(tab === "profile" ? {} : { tab });
+
+        if (tab === "orders") {
+            fetchOrders();
+        }
+
+    };
+
     /* Profile input change */
 
     const handleChange = (e) => {
@@ -96,15 +150,15 @@ const Profile = () => {
 
             const res = await axios.put(`http://localhost:5000/api/profile/${user}`, profile);
 
-            
+            if (res.data?.data) {
+                setProfile(res.data.data);
+            }
 
             setIsEditing(false);
 
-            fetchProfile();
-
         } catch (error) {
 
-            console.log("Profile update failed");
+            alert(error?.response?.data?.message || "Profile update failed");
 
         }
 
@@ -121,26 +175,101 @@ const Profile = () => {
 
     };
 
+    const resetAddressForm = () => {
+
+        setAddressForm(emptyAddressForm);
+        setEditingAddressId(null);
+
+    };
+
+    const openAddressForm = () => {
+
+        resetAddressForm();
+        setShowAddressForm(true);
+
+    };
+
+    const handleAddressType = (type) => {
+
+        setAddressForm({
+            ...addressForm,
+            type
+        });
+
+    };
+
     /* Save address */
 
     const handleSaveAddress = async () => {
 
         try {
 
-            await axios.post("http://localhost:5000/api/address", {
+            const payload = {
                 userId: user,
                 ...addressForm
-            });
+            };
 
-          
+            if (editingAddressId) {
+                await axios.put(`http://localhost:5000/api/address/${editingAddressId}`, payload);
+            } else {
+                await axios.post("http://localhost:5000/api/address", payload);
+            }
 
             setShowAddressForm(false);
-
+            resetAddressForm();
             fetchAddress();
 
         } catch (error) {
 
-            console.log("Address save failed");
+            alert(error?.response?.data?.message || "Address save failed");
+
+        }
+
+    };
+
+    const handleEditAddress = (addr) => {
+
+        setEditingAddressId(addr._id);
+        setAddressForm({
+            type: addr.type || "Home",
+            name: addr.fullName || addr.name || "",
+            phone: addr.phone || "",
+            address: addr.street || addr.address || "",
+            city: addr.city || "",
+            state: addr.state || "",
+            landmark: addr.landmark || "",
+            pincode: addr.zip || addr.pincode || "",
+            altPhone: addr.altPhone || ""
+        });
+        setShowAddressForm(true);
+
+    };
+
+    const handleDeleteAddress = async (addressId) => {
+
+        try {
+
+            await axios.delete(`http://localhost:5000/api/address/${addressId}`);
+            fetchAddress();
+
+        } catch (error) {
+
+            alert(error?.response?.data?.message || "Address delete failed");
+
+        }
+
+    };
+
+    const handleSetDefaultAddress = async (addressId) => {
+
+        try {
+
+            await axios.put(`http://localhost:5000/api/address/${addressId}/default`);
+            fetchAddress();
+
+        } catch (error) {
+
+            alert(error?.response?.data?.message || "Default address update failed");
 
         }
 
@@ -160,21 +289,21 @@ const Profile = () => {
 
                 <button
                     className={activeTab === "profile" ? "tab active" : "tab"}
-                    onClick={() => setActiveTab("profile")}
+                    onClick={() => changeTab("profile")}
                 >
                     Profile
                 </button>
 
                 <button
                     className={activeTab === "address" ? "tab active" : "tab"}
-                    onClick={() => setActiveTab("address")}
+                    onClick={() => changeTab("address")}
                 >
                     Address
                 </button>
 
                 <button
                     className={activeTab === "orders" ? "tab active" : "tab"}
-                    onClick={() => setActiveTab("orders")}
+                    onClick={() => changeTab("orders")}
                 >
                     My Orders
                 </button>
@@ -290,33 +419,130 @@ const Profile = () => {
                     <div className="address-header">
                         <button
                             className="add-address-btn"
-                            onClick={() => setShowAddressForm(true)}
+                            onClick={openAddressForm}
                         >
                             Add Address
                         </button>
                     </div>
 
-                    {addresses.map((addr) => (
-
-                        <div className="address-card" key={addr._id}>
-
-                            <div className="address-card-top">
-                                <h4>Address</h4>
-                                <span className="address-tag">{addr.type}</span>
-                            </div>
-
-                            <p className="name">{addr.name}</p>
-
-                            <p className="address-text">
-                                {addr.address}, {addr.city}, {addr.state} - {addr.pincode}
-                            </p>
-
-                            <p className="phone">{addr.phone}</p>
-
+                    {addresses.length === 0 ? (
+                        <div className="address-empty">
+                            <p>No saved address found.</p>
                         </div>
+                    ) : (
+                        <div className="address-grid-container">
+                            {addresses.map((addr) => (
 
-                    ))}
+                                <div className={addr.isDefault ? "address-card default" : "address-card"} key={addr._id}>
 
+                                    <div className="address-card-top">
+                                        <h4>Address</h4>
+                                        <span className="address-tag">{addr.type || "Home"}</span>
+                                    </div>
+
+                                    <p className="name">{addr.fullName || addr.name}</p>
+
+                                    <p className="address-text">
+                                        {addr.street || addr.address}, {addr.city}, {addr.state} - {addr.zip || addr.pincode}
+                                    </p>
+
+                                    <p className="phone">{addr.phone}</p>
+
+                                    <div className="address-actions">
+                                        <button
+                                            className="default-address-btn"
+                                            onClick={() => handleSetDefaultAddress(addr._id)}
+                                            disabled={addr.isDefault}
+                                        >
+                                            {addr.isDefault ? "Default" : "Set Default"}
+                                        </button>
+                                        <button
+                                            className="edit-address-btn"
+                                            onClick={() => handleEditAddress(addr)}
+                                        >
+                                            Edit
+                                        </button>
+                                        <button
+                                            className="delete-address-btn"
+                                            onClick={() => handleDeleteAddress(addr._id)}
+                                        >
+                                            Delete
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                            ))}
+                        </div>
+                    )}
+
+                </div>
+
+            )}
+
+            {/* ORDERS PAGE */}
+
+            {activeTab === "orders" && (
+
+                <div className="orders-page">
+                    {ordersLoading ? (
+                        <p className="orders-status">Loading orders...</p>
+                    ) : orders.length === 0 ? (
+                        <div className="orders-empty">
+                            <h3>No orders found</h3>
+                            <p>Your completed checkout orders will appear here.</p>
+                        </div>
+                    ) : (
+                        orders.map((order) => {
+                            const orderItems = Array.isArray(order.orderItems)
+                                ? order.orderItems
+                                : order.orderItems
+                                    ? [order.orderItems]
+                                    : order.items || [];
+
+                            return (
+                                <div className="order-card" key={order._id}>
+                                    <div className="order-card-header">
+                                        <div>
+                                            <h3>Order #{order._id.slice(-8)}</h3>
+                                            <p>{new Date(order.createdAt).toLocaleDateString("en-IN")}</p>
+                                        </div>
+                                        <span className="order-status">
+                                            {order.deliveryStatus || order.status || "Pending"}
+                                        </span>
+                                    </div>
+
+                                    <div className="order-products">
+                                        {orderItems.map((item, index) => {
+                                            const product = item.product || item.productId || {};
+                                            const productTitle = product.title || item.title || "Product";
+                                            const productImage = product.image || item.image;
+                                            const productPrice = product.salePrice || product.price || item.salePrice || item.price;
+
+                                            return (
+                                                <div className="order-product" key={`${order._id}-${index}`}>
+                                                    {productImage && (
+                                                        <img src={productImage} alt={productTitle} />
+                                                    )}
+                                                    <div>
+                                                        <h4>{productTitle}</h4>
+                                                        <p>Quantity: {item.quantity || item.qty || 1}</p>
+                                                        <p>Price: Rs {productPrice}</p>
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="order-footer">
+                                        <p><strong>Total:</strong> Rs {order.totalPrice || order.totalAmount}</p>
+                                        <p><strong>Payment:</strong> {order.paymentMethod}</p>
+                                        <p><strong>Status:</strong> {order.paymentStatus || "Pending"}</p>
+                                    </div>
+                                </div>
+                            );
+                        })
+                    )}
                 </div>
 
             )}
@@ -326,104 +552,136 @@ const Profile = () => {
             {showAddressForm && (
 
                 <div className="modal-overlay">
-  <div className="modal-content">
+                    <div className="modal-content">
 
-    <h3>Address Type</h3>
+                        <h3>{editingAddressId ? "Edit Address" : "Address Type"}</h3>
 
-    {/* Address Type Buttons */}
-    <div className="address-type">
-      <button className="active">🏠 Home</button>
-      <button>🏢 Office</button>
-      <button>📍 Other</button>
-    </div>
+                        {/* Address Type Buttons */}
+                        <div className="address-type">
+                            <button
+                                className={addressForm.type === "Home" ? "active" : ""}
+                                onClick={() => handleAddressType("Home")}
+                            >
+                                Home
+                            </button>
+                            <button
+                                className={addressForm.type === "Office" ? "active" : ""}
+                                onClick={() => handleAddressType("Office")}
+                            >
+                                Office
+                            </button>
+                            <button
+                                className={addressForm.type === "Other" ? "active" : ""}
+                                onClick={() => handleAddressType("Other")}
+                            >
+                                Other
+                            </button>
+                        </div>
 
-    <div className="address-grid">
+                        <div className="address-grid">
 
-      <div className="form-group">
-        <label>Full Name</label>
-        <input
-          name="name"
-          placeholder="Enter full name"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>Full Name</label>
+                                <input
+                                    name="name"
+                                    value={addressForm.name}
+                                    placeholder="Enter full name"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group">
-        <label>Phone Number</label>
-        <input
-          name="phone"
-          placeholder="Enter 10-digit mobile number"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>Phone Number</label>
+                                <input
+                                    name="phone"
+                                    value={addressForm.phone}
+                                    placeholder="Enter 10-digit mobile number"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group full">
-        <label>Address</label>
-        <textarea
-          name="address"
-          placeholder="Enter house or building details"
-          onChange={handleAddressChange}
-        ></textarea>
-      </div>
+                            <div className="form-group full">
+                                <label>Address</label>
+                                <textarea
+                                    name="address"
+                                    value={addressForm.address}
+                                    placeholder="Enter house or building details"
+                                    onChange={handleAddressChange}
+                                ></textarea>
+                            </div>
 
-      <div className="form-group">
-        <label>City/District</label>
-        <input
-          name="city"
-          placeholder="Enter City/District"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>City/District</label>
+                                <input
+                                    name="city"
+                                    value={addressForm.city}
+                                    placeholder="Enter City/District"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group">
-        <label>State</label>
-        <input
-          name="state"
-          placeholder="Enter state"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>State</label>
+                                <input
+                                    name="state"
+                                    value={addressForm.state}
+                                    placeholder="Enter state"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group">
-        <label>Land Mark</label>
-        <input
-          name="landmark"
-          placeholder="Enter landmark"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>Land Mark</label>
+                                <input
+                                    name="landmark"
+                                    value={addressForm.landmark}
+                                    placeholder="Enter landmark"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group">
-        <label>PinCode</label>
-        <input
-          name="pincode"
-          placeholder="Enter pincode"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>PinCode</label>
+                                <input
+                                    name="pincode"
+                                    value={addressForm.pincode}
+                                    placeholder="Enter pincode"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-      <div className="form-group">
-        <label>Alternative Phone number (optional)</label>
-        <input
-          name="altPhone"
-          placeholder="Enter alternate phone"
-          onChange={handleAddressChange}
-        />
-      </div>
+                            <div className="form-group">
+                                <label>Alternative Phone number (optional)</label>
+                                <input
+                                    name="altPhone"
+                                    value={addressForm.altPhone}
+                                    placeholder="Enter alternate phone"
+                                    onChange={handleAddressChange}
+                                />
+                            </div>
 
-    </div>
+                        </div>
 
-    <div className="modal-buttons">
-      <button
-        className="save-btn"
-        onClick={handleSaveAddress}
-      >
-        Save
-      </button>
-    </div>
+                        <div className="modal-buttons">
+                            <button
+                                className="save-btn"
+                                onClick={handleSaveAddress}
+                            >
+                                {editingAddressId ? "Update" : "Save"}
+                            </button>
+                            <button
+                                className="cancel-btn"
+                                onClick={() => {
+                                    setShowAddressForm(false);
+                                    resetAddressForm();
+                                }}
+                            >
+                                Cancel
+                            </button>
+                        </div>
 
-  </div>
-</div>
+                    </div>
+                </div>
 
             )}
 

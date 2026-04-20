@@ -7,8 +7,12 @@ const protect = (req, res, next) => {
     return res.status(401).json({ message: "No Token" });
   }
 
+  if (token.startsWith("Bearer ")) {
+    token = token.slice(7);
+  }
+
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || "fragranzia_secret");
     req.id = decoded.id;
     next();
   } catch (error) {

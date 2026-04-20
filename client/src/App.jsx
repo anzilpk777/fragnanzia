@@ -14,6 +14,7 @@ import Cart from "./pages/Cart.jsx";
 import Pshow from "./pages/Pshow.jsx";
 import Payment from "./pages/Payment.jsx";
 import About from "./pages/About.jsx";
+import Wishlist from "./pages/Wishlist.jsx";
 
 /* COMPONENTS */
 import Navbar from "./Component/Navbar.jsx";
@@ -39,12 +40,13 @@ function App() {
     <Routes>
 
       {/* LOGIN / SIGNUP */}
+      <Route path="/" element={<Login />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
 
       {/* HOME PAGE */}
       <Route
-        path="/"
+        path="/home"
         element={
           <>
             <Home />
@@ -66,6 +68,7 @@ function App() {
         <Route path="/payment" element={<Payment />} />
         <Route path="/about" element={<About />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/wishlist" element={<Wishlist />} />
       </Route>
 
       <Route path="/dash" element={<Dashboard />}>

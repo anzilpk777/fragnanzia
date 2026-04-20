@@ -1,7 +1,10 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiSearch } from "react-icons/fi";
+import { FiHeart } from "react-icons/fi";
 import { useSearch } from "../Context/SearchContext";
+import { useWishlist } from "../Context/WishlistContext";
+import { isAuthSessionValid } from "../utils/authSession";
 import cart from "../assets/icons/cart.svg";
 import bell from "../assets/icons/bell.svg";
 import user from "../assets/icons/user.svg";
@@ -12,10 +15,24 @@ import { FiMenu, FiX } from "react-icons/fi";
 const Navbar = () => {
   const navigate = useNavigate();
   const { searchTerm, setSearchTerm } = useSearch();
+  const { wishlistCount } = useWishlist();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [products, setProducts] = useState([]);
   const searchRef = useRef();
+
+  useEffect(() => {
+    const checkSession = () => {
+      if (!isAuthSessionValid()) {
+        navigate("/login");
+      }
+    };
+
+    checkSession();
+    const sessionTimer = setInterval(checkSession, 60000);
+
+    return () => clearInterval(sessionTimer);
+  }, [navigate]);
 
   useEffect(() => {
     fetch("http://localhost:5000/api/products")
@@ -48,7 +65,7 @@ const Navbar = () => {
 
         {/* DESKTOP MENU */}
         <ul className={`nav-links ${menuOpen ? "open" : ""}`}>
-          <li onClick={() => navigate("/")}>Home</li>
+          <li onClick={() => navigate("/home")}>Home</li>
 
           <li onClick={() => navigate("/Pshow")}>Products</li>
 
@@ -72,10 +89,10 @@ const Navbar = () => {
               <div className="search-popup">
                 {filteredProducts.map(product => (
                   <div
-                    key={product.id}
+                    key={product._id}
                     className="search-item"
                     onClick={() => {
-                      navigate(`/product/${product.id}`);
+                      navigate(`/product/${product._id}`);
                       setSearchTerm("");
                     }}
                   >
@@ -89,14 +106,19 @@ const Navbar = () => {
 
 
           <div className="icon-circle">
-            <img src={bell} alt="" />
+            <img src={bell} alt="" onClick={() => navigate("/profile")}/>
+          </div>
+
+          <div className="icon-circle nav-heart" onClick={() => navigate("/wishlist")}>
+            <FiHeart />
+            {wishlistCount > 0 && <span className="nav-badge">{wishlistCount}</span>}
           </div>
 
           <div className="icon-circle" onClick={() => navigate("/cart")}>
             <img src={cart} alt="" />
           </div>
 
-          <div className="icon-circle"  onClick={() => navigate("/profile")}>
+          <div className="icon-circle"  >
             <img src={user} alt="" />
           </div>
 

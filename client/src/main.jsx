@@ -6,6 +6,7 @@ import React from "react";
 import { BrowserRouter } from "react-router-dom";
 import { CartProvider } from './Context/CartContext.jsx';
 import { SearchProvider } from './Context/SearchContext.jsx';
+import { WishlistProvider } from './Context/WishlistContext.jsx';
 
 createRoot(document.getElementById('root')).render(
   <React.StrictMode>
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
     <SearchProvider>
       <BrowserRouter>
         <CartProvider>
-          <App />
+          <WishlistProvider>
+            <App />
+          </WishlistProvider>
         </CartProvider>
       </BrowserRouter>
     </SearchProvider>

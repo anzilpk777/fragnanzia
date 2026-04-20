@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import "../style/pshow.css";
+import "../style/product.css";
 import badge from "../assets/image/star.png";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { useWishlist } from "../Context/WishlistContext";
+import { FiHeart } from "react-icons/fi";
 
 const Pshow = () => {
 
   const [products, setProducts] = useState([]);
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
   const [qty] = useState(1);
 
   useEffect(() => {
@@ -39,6 +43,14 @@ const Pshow = () => {
             className="featured-collection_products-card"
             key={product._id}
           >
+
+            <button
+              className={isInWishlist(product) ? "wishlist-heart active" : "wishlist-heart"}
+              onClick={() => toggleWishlist(product)}
+              aria-label="Add to wishlist"
+            >
+              <FiHeart />
+            </button>
 
             <img
               src={badge}

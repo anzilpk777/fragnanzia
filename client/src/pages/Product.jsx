@@ -3,9 +3,12 @@ import { Link } from "react-router-dom";
 import { useSearch } from "../Context/SearchContext";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { useWishlist } from "../Context/WishlistContext";
+import { FiHeart } from "react-icons/fi";
 import arrowRight from "../assets/image/right.png";
 import arrowLeft from "../assets/image/left.png";
 import badge from "../assets/image/star.png";
+import "../style/product.css";
 
 const Product = () => {
   const [products, setProducts] = useState([]);
@@ -13,6 +16,7 @@ const Product = () => {
   const scrollRef = useRef(null);
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
 
   useEffect(() => {
     fetch("http://localhost:5000/api/products")
@@ -70,13 +74,21 @@ const Product = () => {
               {filteredProducts.slice(0, 6).map(product => (
                 <div
                   className="featured-collection_products-card"
-                  key={product.id}
+                  key={product._id}
                 >
                   <img
                     src={badge}
                     alt=""
                     className="featured-collection_products-badge"
                   />
+
+                  <button
+                    className={isInWishlist(product) ? "wishlist-heart active" : "wishlist-heart"}
+                    onClick={() => toggleWishlist(product)}
+                    aria-label="Add to wishlist"
+                  >
+                    <FiHeart />
+                  </button>
 
                   <Link to={`/product/${product._id}`}>
                     <div className="featured-collection_products-images">

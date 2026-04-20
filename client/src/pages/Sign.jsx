@@ -1,182 +1,160 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import "../style/login.css";
 import google from "../assets/icons/google.svg";
 import facebook from "../assets/icons/facebook.svg";
 import caucasian from "../assets/image/caucasian.png";
-import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { isAuthSessionValid, setAuthSession } from "../utils/authSession";
 
-const Login = () => {
-
+const Signup = () => {
+  const navigate = useNavigate();
   const [form, setForm] = useState({
-    username: "",
+    name: "",
     email: "",
     password: "",
     confirmPassword: "",
-    agree: false
+    agree: false,
   });
 
-  const [errors, setErrors] = useState({});
-  const navigate = useNavigate();
+  useEffect(() => {
+    if (isAuthSessionValid()) {
+      navigate("/home");
+    }
+  }, [navigate]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
-
     setForm({
       ...form,
-      [name]: type === "checkbox" ? checked : value
+      [name]: type === "checkbox" ? checked : value,
     });
   };
 
-  const validate = () => {
-
-    let newErrors = {};
-
-    if (!form.username) newErrors.username = "Username is required";
-
-    if (!form.email) newErrors.email = "Email is required";
-
-    if (!form.password) newErrors.password = "Password is required";
-
-    if (!form.confirmPassword)
-      newErrors.confirmPassword = "Confirm your password";
-
-    if (
-      form.password &&
-      form.confirmPassword &&
-      form.password !== form.confirmPassword
-    )
-      newErrors.confirmPassword = "Passwords do not match";
-
-    if (!form.agree) newErrors.agree = "You must agree to terms";
-
-    setErrors(newErrors);
-
-    return Object.keys(newErrors).length === 0;
-
-  };
-
   const handleSubmit = async (e) => {
-
     e.preventDefault();
-
-    if (!validate()) return;
-
-    try {
-
-      await axios.post(
-        "http://localhost:5000/api/auth/register",
-        {
-          name: form.username,
-          email: form.email,
-          password: form.password
-        }
-      );
-
-      alert("Signup Successful 🎉");
-
-      navigate("/signin");
-
-    } catch (error) {
-
-      alert(
-        error.response?.data?.message || "Registration failed"
-      );
-
+    if (form.password !== form.confirmPassword) {
+      alert("Passwords do not match");
+      return;
+    }
+    if (!form.agree) {
+      alert("Please agree to the terms and conditions.");
+      return;
     }
 
+    try {
+      const response = await axios.post("http://localhost:5000/api/register", {
+        name: form.name,
+        email: form.email,
+        password: form.password,
+      });
+      setAuthSession({
+        token: response?.data?.token,
+        user: response?.data?.user,
+      });
+      alert(response?.data?.message || "Registration successful");
+      navigate("/home");
+    } catch (error) {
+      const errorMessage =
+        error?.response?.data?.message || error?.message || "Registration failed";
+      alert(errorMessage);
+    }
   };
 
   return (
-    <div className="auth-root">
+    <div className="sign_up_page">
+      <div className="sign_up_page-image_section">
+        <img src={caucasian} alt="" className="sign_up_page-img" />
+        <div className="sign_up_page-image_text">
+          <h1 className="sign_up_page-image_title">Let's Get Started!</h1>
+          <p className="sign_up_page-image_description">
+            Create your account and unlock the <br />
+            full potential of Fragranzia.
+          </p>
+        </div>
+      </div>
 
-      <div className="signup-container">
-
-        {/* LEFT IMAGE */}
-        <div className="signup-left">
-          <img src={caucasian} alt="perfume" />
-
-          <div className="overlay">
-            <h1>Let’s Get Started!</h1>
-            <p>
-              Create your account and unlock the<br />
-              full potential of Fragranza.
-            </p>
-          </div>
+      <div className="sign_up_page-create_account_section">
+        <div className="sign_up_page-create_account">
+          <button className="sign_up_page-create_account_google_btn">
+            <img src={google} alt="" /> Google
+          </button>
+          <button className="sign_up_page-create_account_facebook_btn">
+            <img src={facebook} alt="" /> Facebook
+          </button>
         </div>
 
-        {/* RIGHT FORM */}
-        <div className="signup-right">
+        <p className="sign_up_page-create_account_with_email_text">
+          Or sign up with email
+        </p>
 
-          <div className="social-buttons">
-            <button><img src={google} alt="" /></button>
-            <button><img src={facebook} alt="" /></button>
-          </div>
-
-          <div className="divider">Or sign up with email</div>
-
+        <div className="sign_up_page-create_account_details">
           <form onSubmit={handleSubmit}>
+            <div className="sign_up_page-user_details">
+              <div className="sign_up_page-user_input_groups">
+                <div className="sign_up_page-user_name_field">
+                  <input
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Enter your username"
+                  />
+                </div>
 
-            <input
-              name="username"
-              placeholder="Enter your username"
-              onChange={handleChange}
-            />
-            {errors.username && <span className="error">{errors.username}</span>}
+                <div className="sign_up_page-user_email_field">
+                  <input
+                    type="email"
+                    name="email"
+                    value={form.email}
+                    onChange={handleChange}
+                    placeholder="Enter your E - Mail"
+                  />
+                </div>
 
-            <input
-              name="email"
-              placeholder="Enter your E-Mail"
-              onChange={handleChange}
-            />
-            {errors.email && <span className="error">{errors.email}</span>}
+                <div className="sign_up_page-user_password_field">
+                  <input
+                    type="password"
+                    name="password"
+                    value={form.password}
+                    onChange={handleChange}
+                    placeholder="Enter your password"
+                  />
+                </div>
 
-            <input
-              type="password"
-              name="password"
-              placeholder="Enter your password"
-              onChange={handleChange}
-            />
-            {errors.password && <span className="error">{errors.password}</span>}
+                <div className="sign_up_page-user_confirm_password_field">
+                  <input
+                    type="password"
+                    name="confirmPassword"
+                    value={form.confirmPassword}
+                    onChange={handleChange}
+                    placeholder="Confirm your password"
+                  />
+                </div>
+              </div>
 
-            <input
-              type="password"
-              name="confirmPassword"
-              placeholder="Confirm your password"
-              onChange={handleChange}
-            />
-            {errors.confirmPassword &&
-              <span className="error">{errors.confirmPassword}</span>
-            }
-
-            <label className="terms">
-              <input
-                type="checkbox"
-                name="agree"
-                onChange={handleChange}
-              />
-              Agree with <span>Terms & Conditions</span>
-            </label>
-
-            {errors.agree && <span className="error">{errors.agree}</span>}
-
-            <button className="signup-btn">
-              Sign Up
+              <div className="sign_up_page-condition_box">
+                <input
+                  type="checkbox"
+                  name="agree"
+                  checked={form.agree}
+                  onChange={handleChange}
+                />
+                <p className="sign_up_page-condition_box_text">
+                  Agree with <span>Terms & Conditions</span>
+                </p>
+              </div>
+            </div>
+            <button type="submit" className="sign_up_page-btn">
+              Sign up
             </button>
-
+            <p className="sign_up_page-alredy_account_text">
+              Already have an account? <Link to="/login">Log In</Link>
+            </p>
           </form>
-
-          <p className="signin-text">
-            Already have an account?{" "}
-            <span onClick={() => navigate("/signin")}>
-              Sign in
-            </span>
-          </p>
-
         </div>
       </div>
     </div>
   );
 };
 
-export default Login;
+export default Signup;

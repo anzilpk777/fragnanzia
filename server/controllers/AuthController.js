@@ -1,49 +1,83 @@
-const bcrypt = require('bcrypt')
+const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const { Users } = require("../models/SignIn");
+const { User } = require("../models/signIn");
+
+const jwtSecret = () => process.env.JWT_SECRET || "fragranzia_secret";
+
+const createToken = (userId) =>
+  jwt.sign({ id: userId }, jwtSecret(), { expiresIn: "30m" });
+
+const toSafeUser = (user) => {
+  const safeUser = user.toObject();
+  delete safeUser.password;
+  return safeUser;
+};
 
 let register = async (req, res) => {
-  const { name, email, password } = req.body;
+  try {
+    const { name, email, password } = req.body;
 
-  const userExist = await Users.findOne({ email });
-  if (userExist) return res.status(400).json({ message: "User already exists" });
+    if (!name || !email || !password) {
+      return res.status(400).json({ message: "Name, email and password are required" });
+    }
 
-  const hashedPassword = await bcrypt.hash(password, 10);
+    const normalizedEmail = email.trim().toLowerCase();
+    const userExist = await User.findOne({ email: normalizedEmail });
+    if (userExist) return res.status(400).json({ message: "User already exists" });
 
-  await Users.create({
-    name,
-    email,
-    password: hashedPassword
-  });
+    const hashedPassword = await bcrypt.hash(password, 10);
 
-  res.status(201).json({ message: "Registered Successfully" });
+    const user = await User.create({
+      name,
+      email: normalizedEmail,
+      password: hashedPassword,
+    });
+
+    res.status(201).json({
+      message: "Registered Successfully",
+      token: createToken(user._id),
+      user: toSafeUser(user),
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({ message: "User already exists" });
+    }
+
+    res.status(500).json({ message: error.message });
+  }
 };
 
 let login = async (req, res) => {
-  const { email, password } = req.body;
+  try {
+    const { email, password } = req.body;
 
-  const user = await Users.findOne({ email });
-  if (!user) return res.status(400).json({ message: "Invalid Email" });
+    if (!email || !password) {
+      return res.status(400).json({ message: "Email and password are required" });
+    }
 
-  const isMatch = await bcrypt.compare(password, user.password);
-  if (!isMatch) return res.status(400).json({ message: "Invalid Password" });
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) return res.status(400).json({ message: "Invalid Email" });
 
-  const token = jwt.sign(
-    { id: user._id },
-    process.env.JWT_SECRET,
-    { expiresIn: "1d" }
-  );
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) return res.status(400).json({ message: "Invalid Password" });
 
-  res.json({ token, user });
+    res.json({ token: createToken(user._id), user: toSafeUser(user) });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 let home = async (req, res) => {
-  const user = await Users.findById(req.id);
-  res.json({ message: "Welcome", user });
+  try {
+    const user = await User.findById(req.id).select("-password");
+    res.json({ message: "Welcome", user });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 module.exports = {
   register,
   login,
-  home
+  home,
 };

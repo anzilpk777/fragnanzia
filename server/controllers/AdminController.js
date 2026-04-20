@@ -1,22 +1,46 @@
 const Product = require("../models/FragModels");
 
 const postproducts = async (req, res) => {
-    let { title, price, salePrice, quantity, category, description } = req.body
+    try {
+        const { title, price, salePrice, quantity, category, offer, description, image } = req.body;
 
-    console.log(title);
+        if (!title || !price || !quantity || !category) {
+            return res.status(400).json({ message: "Please fill all required fields" });
+        }
 
-    const product = await Product.create({ title, price, salePrice, quantity, category, description })
-    res.json({ message: "added succesfully" })
+        const product = await Product.create({
+            title,
+            price: Number(price),
+            salePrice: salePrice ? Number(salePrice) : undefined,
+            quantity: Number(quantity),
+            category,
+            offer,
+            description,
+            image,
+        });
 
-}
+        res.status(201).json({ message: "Product added successfully", product });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
 const getProducts = async (req, res) => {
     const products = await Product.find().populate("category");
     res.json(products);
-    res.status(500).json();
-
 };
 
-module.exports = { postproducts, getProducts };
+const getProductById = async (req, res) => {
+    try {
+        const product = await Product.findById(req.params.id).populate("category");
 
+        if (!product) {
+            return res.status(404).json({ message: "Product not found" });
+        }
 
+        res.json(product);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
 
+module.exports = { postproducts, getProducts, getProductById };

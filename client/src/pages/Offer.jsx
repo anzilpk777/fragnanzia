@@ -1,6 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSearch } from "../Context/SearchContext";
+import { useWishlist } from "../Context/WishlistContext";
+import { FiHeart } from "react-icons/fi";
+import "../style/product.css";
 
 import arrowRight from "../assets/image/right.png";
 import arrowLeft from "../assets/image/left.png";
@@ -9,6 +12,7 @@ import badge from "../assets/image/star.png";
 const Product = () => {
   const [products, setProducts] = useState([]);
   const { searchTerm } = useSearch();
+  const { toggleWishlist, isInWishlist } = useWishlist();
   const scrollRef = useRef(null);
 
   useEffect(() => {
@@ -67,15 +71,23 @@ const Product = () => {
             {filteredProducts.slice(0, 6).map(product => (
               <div
                 className="featured-collection_products-card"
-                key={product.id}
+                key={product._id}
               >
+                <button
+                  className={isInWishlist(product) ? "wishlist-heart active" : "wishlist-heart"}
+                  onClick={() => toggleWishlist(product)}
+                  aria-label="Add to wishlist"
+                >
+                  <FiHeart />
+                </button>
+
                 <img
                   src={badge}
                   alt=""
                   className="featured-collection_products-badge"
                 />
 
-                <Link to={`/product/${product.id}`}>
+                <Link to={`/product/${product._id}`}>
                   <div className="featured-collection_products-images">
                     <img src={product.image} alt={product.title} />
                   </div>
@@ -96,7 +108,7 @@ const Product = () => {
                   </div>
                 </div>
 
-                <Link to={`/product/${product.id}`}>
+                <Link to={`/product/${product._id}`}>
                   <button className="featured-collection_products-button">
                    add to cart
                   </button>

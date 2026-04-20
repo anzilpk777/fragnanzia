@@ -27,6 +27,12 @@ const userSchema = new mongoose.Schema(
       // required: [true, "Phone number is required"],
       match: [/^\d{10}$/, "Phone number must be exactly 10 digits"],
     },
+    dob: {
+      type: String,
+    },
+    gender: {
+      type: String,
+    },
     googleId: {
       type: String,
       unique: true,

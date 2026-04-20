@@ -70,6 +70,38 @@ h2{
     z-index: 1;
 }
 
+.wishlist-heart {
+    position: absolute;
+    top: 18px;
+    right: 18px;
+    z-index: 3;
+    width: 44px;
+    height: 44px;
+    border: none;
+    border-radius: 50%;
+    background: #fff;
+    color: #0a3d62;
+    display: grid;
+    place-items: center;
+    box-shadow: 0px 4px 14px rgba(0, 0, 0, 0.18);
+    cursor: pointer;
+    transition: transform 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.wishlist-heart:hover {
+    transform: scale(1.06);
+}
+
+.wishlist-heart svg {
+    width: 22px;
+    height: 22px;
+}
+
+.wishlist-heart.active {
+    background: #d32f2f;
+    color: #fff;
+}
+
 /* .featured-collection_products-images {
     max-width: 100%;
     height: 490px;
@@ -400,4 +432,122 @@ color: black;
   margin-bottom: 14px;
   cursor: pointer;
 
+}
+
+@media (max-width: 1200px) {
+  .featured-collections {
+    padding: 36px 32px 46px;
+  }
+
+  .featured-collection_products-card {
+    width: 320px;
+    height: auto;
+  }
+
+  .featured-collection_products-images {
+    height: 420px;
+  }
+
+  .featured-collection_products-button {
+    width: 100%;
+  }
+}
+
+@media (max-width: 860px) {
+  .featured-collection_head {
+    height: auto;
+    gap: 16px;
+    align-items: center;
+  }
+
+  .featured-collection_title {
+    font-size: 30px;
+  }
+
+  .featured-collection_arrow {
+    width: auto;
+  }
+
+  .details-page {
+    padding: 24px 20px;
+  }
+
+  .details-wrapper {
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  .details-left {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .thumbnail-column {
+    flex-direction: row;
+    overflow-x: auto;
+  }
+
+  .main-image,
+  .image-and-buttons .buy-btn,
+  .image-and-buttons .add-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .featured-collections {
+    padding: 28px 16px 36px;
+  }
+
+  .featured-collection_head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .featured-collection_products-carousel {
+    height: auto;
+    gap: 24px;
+    padding: 12px 4px;
+  }
+
+  .featured-collection_products-card {
+    width: min(300px, 86vw);
+    gap: 14px;
+  }
+
+  .featured-collection_products-images {
+    height: 360px;
+    border-top-left-radius: 90px;
+    border-bottom-right-radius: 90px;
+  }
+
+  .featured-collection_products-badge {
+    height: 170px;
+  }
+
+  .featured-collection_products-title,
+  .featured-collection_products-price-new {
+    font-size: 20px;
+  }
+
+  .featured-collection_products-price-old {
+    font-size: 17px;
+  }
+
+  .featured-collection_products-button {
+    height: 52px;
+    font-size: 18px;
+  }
+
+  .main-image {
+    height: 380px;
+  }
+
+  .brand-quote {
+    padding: 48px 16px;
+  }
+
+  .brand-quote p {
+    font-size: 18px;
+  }
 }

@@ -1,207 +1,473 @@
-import React, { useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
-import "../style/payment.css";
-import gpay from '../assets/image/gpay.png'
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import axios from "axios";
+import "../style/Payment.css";
+import gpay from "../assets/image/gpay.png";
+import { useCart } from "../Context/CartContext";
+import { getAuthUserId } from "../utils/authSession";
+
+const API_URL = "http://localhost:5000/api";
+const PAYMENT_METHODS = [
+  { label: "Google Pay", icon: "image" },
+  { label: "Cash on delivery (cash/UPI)", icon: "Cash" },
+  { label: "Paytm/Phone Pay/Amazon Pay etc", icon: "UPI" },
+  { label: "Credit/Debit card", icon: "Card" },
+  { label: "Net Banking", icon: "Bank" },
+];
+
+const getUserId = () => getAuthUserId();
+const getProductId = (item) => item.productId || item._id || item.id;
+const getCartItemId = (item) => item._id || item.id;
+const getPrice = (item) => Math.round(item.salePrice || item.price * 80);
+const getOldPrice = (price) => Math.round(price * 2.2);
+
+const getCheckoutSummary = (items) => {
+  const totalItems = items.reduce((total, item) => total + (item.qty || 1), 0);
+  const totalAmount = items.reduce(
+    (total, item) => total + getPrice(item) * (item.qty || 1),
+    0
+  );
+  const originalPrice = Math.round(totalAmount * 2.2);
+
+  return {
+    totalItems,
+    totalAmount,
+    originalPrice,
+    discount: originalPrice - totalAmount,
+  };
+};
 
 const Payment = () => {
-    const { state } = useLocation();
-    const { productId, qty } = state || {};
-    const navigate = useNavigate();
-    const [showSuccess, setShowSuccess] = useState(false);
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const { refreshCart } = useCart();
 
-    const [product, setProduct] = useState(null);
+  const userId = getUserId();
+  const productId = searchParams.get("productId");
+  const qty = Number(searchParams.get("qty")) > 0 ? Number(searchParams.get("qty")) : 1;
+  const cartItemIdParam = searchParams.get("cartItemIds") || "";
+  const cartItemIds = cartItemIdParam
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+  const isCartCheckout = searchParams.get("source") === "cart" || cartItemIds.length > 0;
 
-    useEffect(() => {
-        if (!productId) return;
+  const [product, setProduct] = useState(null);
+  const [cartItems, setCartItems] = useState([]);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(true);
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddressId, setSelectedAddressId] = useState("");
+  const [isAddressLoading, setIsAddressLoading] = useState(true);
+  const [isPlacingOrder, setIsPlacingOrder] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [showOtherAddresses, setShowOtherAddresses] = useState(false);
 
-        fetch(`https://fakestoreapi.com/products/${productId}`)
-            .then(res => res.json())
-            .then(data => setProduct(data))
-            .catch(err => console.error(err));
-    }, [productId]);
+  useEffect(() => {
+    const loadCheckoutItems = async () => {
+      setIsCheckoutLoading(true);
 
-    if (!product) return <h2>Loading payment details...</h2>;
+      try {
+        if (!userId) {
+          setProduct(null);
+          setCartItems([]);
+          return;
+        }
 
-    /* PRICE CALCULATION */
-    const price = Math.round(product.price * 80); // INR
-    const originalPrice = Math.round(price * 2.2);
-    const discount = originalPrice - price;
-    const totalAmount = price * qty;
+        if (isCartCheckout) {
+          const res = await axios.get(`${API_URL}/cart/${userId}`);
+          let savedCartItems = Array.isArray(res.data) ? res.data : [];
 
-    return (
-        <div className="payment-page">
+          if (cartItemIds.length > 0) {
+            savedCartItems = savedCartItems.filter((item) =>
+              cartItemIds.includes(getCartItemId(item))
+            );
+          }
 
-            {/* LEFT SIDE */}
-            <div className="payment-left">
+          setCartItems(savedCartItems);
+          setProduct(null);
+          return;
+        }
 
-                {/* PRODUCT DETAILS */}
-                <div className="product-summary">
-                    <img src={product.image} alt={product.title} />
+        if (productId) {
+          const res = await axios.get(`${API_URL}/products/${productId}`);
+          setProduct(res.data || null);
+          setCartItems([]);
+          return;
+        }
 
-                    <div className="summary-info">
-                        <h3>{product.title}</h3>
-                        <p>⭐ {product.rating?.rate} | {product.rating?.count} Ratings</p>
+        setProduct(null);
+        setCartItems([]);
+      } catch (error) {
+        console.error("Error loading checkout details", error);
+        setProduct(null);
+        setCartItems([]);
+      } finally {
+        setIsCheckoutLoading(false);
+      }
+    };
 
-                        <p className="qty">Quantity: {qty}</p>
+    loadCheckoutItems();
+  }, [cartItemIdParam, isCartCheckout, productId, userId]);
 
-                        <div className="price-row">
-                            <span className="price">Rs {price}</span>
-                            <span className="old">Rs {originalPrice}</span>
-                            <span className="off">61% off</span>
-                        </div>
+  useEffect(() => {
+    const loadAddresses = async () => {
+      if (!userId) {
+        setAddresses([]);
+        setSelectedAddressId("");
+        setIsAddressLoading(false);
+        return;
+      }
 
-                        <p className="delivery">
-                            Delivered by August 29 | <span>Free Delivery</span>
-                        </p>
+      setIsAddressLoading(true);
 
-                        <p className="return">7 day return policy</p>
-                    </div>
-                </div>
+      try {
+        const res = await axios.get(`${API_URL}/address/${userId}`);
+        let savedAddresses = Array.isArray(res.data) ? res.data : [];
 
-                {/* ADDRESS */}
-                <div className="address-box">
-                    <h3>Personal Details</h3>
+        const defaultAddress = savedAddresses.find((address) => address.isDefault);
 
-                    <div className="address-card">
-                        <h4>Rohan Jaison</h4>
-                        <p>
-                            Apartment No.104, Emerald Heights <br />
-                            Opposite Lulu Mall, Edapally <br />
-                            Kochi, Kerala 682024
-                        </p>
-                        <p>+91 9876543210</p>
-                    </div>
-                </div>
+        setAddresses(savedAddresses);
+        setSelectedAddressId(defaultAddress?._id || savedAddresses[0]?._id || "");
+      } catch (error) {
+        console.error("Error loading addresses", error);
+        setAddresses([]);
+      } finally {
+        setIsAddressLoading(false);
+      }
+    };
+
+    loadAddresses();
+  }, [userId]);
+
+  const checkoutItems = useMemo(() => {
+    if (isCartCheckout) return cartItems;
+    if (product) return [{ ...product, qty }];
+    return [];
+  }, [cartItems, isCartCheckout, product, qty]);
+
+  const summary = useMemo(() => getCheckoutSummary(checkoutItems), [checkoutItems]);
+  const selectedAddress = addresses.find((address) => address._id === selectedAddressId);
+
+  const placeOrder = async () => {
+    if (!userId) {
+      alert("Please login before placing an order.");
+      navigate("/login");
+      return;
+    }
+
+    if (!selectedAddress) {
+      alert("Please select or add a delivery address before payment.");
+      return;
+    }
+
+    setIsPlacingOrder(true);
+
+    try {
+      await axios.post(`${API_URL}/orders`, {
+        userId,
+        items: checkoutItems.map((item) => ({
+          productId: getProductId(item),
+          title: item.title,
+          price: item.price,
+          salePrice: item.salePrice,
+          image: item.image,
+          qty: item.qty || 1,
+        })),
+        address: selectedAddress,
+        totalItems: summary.totalItems,
+        totalAmount: summary.totalAmount,
+        paymentMethod: "Google Pay",
+      });
+
+      await refreshCart();
+      setShowSuccess(true);
+    } catch (error) {
+      const message = error?.response?.data?.message || error?.message || "Could not place order";
+      alert(message);
+    } finally {
+      setIsPlacingOrder(false);
+    }
+  };
+
+  const goToOrders = () => {
+    navigate("/profile?tab=orders");
+  };
+
+  if (!userId) {
+    return <h2>Please login to continue payment.</h2>;
+  }
+
+  if (isCheckoutLoading || (!isCartCheckout && productId && !product)) {
+    return <h2>Loading payment details...</h2>;
+  }
+
+  if (checkoutItems.length === 0) {
+    return <h2>No product selected for payment.</h2>;
+  }
+
+  return (
+    <div className="payment-page">
+      <div className="payment-left">
+        {isCartCheckout ? (
+          <CartSummary items={checkoutItems} />
+        ) : (
+          <ProductSummary product={product} qty={qty} />
+        )}
+
+        <AddressSection
+          addresses={addresses}
+          isLoading={isAddressLoading}
+          selectedAddress={selectedAddress}
+          selectedAddressId={selectedAddressId}
+          onSelectAddress={setSelectedAddressId}
+          onManageAddress={() => navigate("/profile?tab=address")}
+          showOtherAddresses={showOtherAddresses}
+          onToggleOtherAddresses={setShowOtherAddresses}
+        />
+      </div>
+
+      <div className="payment-right">
+        <PriceDetails summary={summary} />
+
+        <div className="payment-methods">
+          <h3>Payment Methods</h3>
+
+          {PAYMENT_METHODS.map((method, index) => (
+            <div className="method" key={method.label}>
+              <div className="method-left">
+                {method.icon === "image" ? (
+                  <img src={gpay} alt="gpay" />
+                ) : (
+                  <span className="icon">{method.icon}</span>
+                )}
+                <span>{method.label}</span>
+              </div>
+              <input type="radio" name="pay" defaultChecked={index === 0} />
+            </div>
+          ))}
+
+          <button
+            className="pay-btn"
+            onClick={placeOrder}
+            disabled={!selectedAddress || isPlacingOrder}
+          >
+            {isPlacingOrder ? "Placing Order..." : "Pay Now"}
+          </button>
+        </div>
+      </div>
+
+      {showSuccess && (
+        <div className="success-overlay">
+          <div className="success-toast">
+            <div className="toast-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 6L9 17l-5-5" />
+              </svg>
             </div>
 
-            {/* RIGHT SIDE */}
-            <div className="payment-right">
+            <h2>Thank You for Ordering!</h2>
+            <p>
+              Your order has been successfully placed.
+              <br />
+              We&apos;re preparing it for shipment
+            </p>
 
-                {/* PRICE DETAILS */}
-                <div className="price-details">
-                    <h3>Price Details</h3>
-
-                    <div className="row">
-                        <span>Price ({qty} item)</span>
-                        <span>Rs {originalPrice * qty}</span>
-                    </div>
-
-                    <div className="row">
-                        <span>Discount</span>
-                        <span className="green">- Rs {discount * qty}</span>
-                    </div>
-
-                    <div className="row">
-                        <span>Delivery Charge</span>
-                        <span className="green">Free</span>
-                    </div>
-
-                    <hr />
-
-                    <div className="row total">
-                        <span>Total Amount</span>
-                        <span>Rs {totalAmount}</span>
-                    </div>
-                </div>
-
-                {/* PAYMENT METHODS */}
-                <div className="payment-methods">
-                    <h3>Payment Methods</h3>
-
-                    <div className="method">
-                        <div className="method-left">
-                            <img
-                                src={gpay}
-                                alt="gpay"
-                            />
-                            <span>Google Pay</span>
-                        </div>
-                        <input type="radio" name="pay" defaultChecked />
-                    </div>
-
-                    <div className="method">
-                        <div className="method-left">
-                            <span className="icon">💵</span>
-                            <span>Cash on delivery (cash/UPI)</span>
-                        </div>
-                        <input type="radio" name="pay" />
-                    </div>
-
-                    <div className="method">
-                        <div className="method-left">
-                            <span className="icon">💳</span>
-                            <span>Paytm/Phone Pay/Amazon Pay etc</span>
-                        </div>
-                        <input type="radio" name="pay" />
-                    </div>
-
-                    <div className="method">
-                        <div className="method-left">
-                            <span className="icon">💳</span>
-                            <span>Credit/Debit card</span>
-                        </div>
-                        <input type="radio" name="pay" />
-                    </div>
-
-                    <div className="method">
-                        <div className="method-left">
-                            <span className="icon">🏦</span>
-                            <span>Net Banking</span>
-                        </div>
-                        <input type="radio" name="pay" />
-                    </div>
-
-                    <button
-                        className="pay-btn"
-                        onClick={() => setShowSuccess(true)}
-                    >
-                        Pay Now
-                    </button>
-
-                </div>
-
+            <div className="toast-actions">
+              <button className="toast-btn outline" onClick={() => navigate("/home")}>
+                Back to Home
+              </button>
+              <button className="toast-btn solid" onClick={goToOrders}>
+                Track Order
+              </button>
             </div>
-            {showSuccess && (
-                <div className="success-overlay">
-                    <div className="success-toast">
-                        <div className="toast-icon">
-                            <svg viewBox="0 0 24 24">
-                                <path d="M20 6L9 17l-5-5" />
-                            </svg>
-                        </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
-                        <h2>Thank You for Ordering!</h2>
+const CartSummary = ({ items }) => (
+  <div className="product-summary multi-product-summary">
+    {items.map((item) => {
+      const price = getPrice(item);
+      const oldPrice = getOldPrice(price);
 
-                        <p>
-                            Your order has been successfully placed.<br />
-                            We're preparing it for shipment
-                        </p>
+      return (
+        <div key={getProductId(item)} className="cart-product-row">
+          <div className="product-summary-item">
+            <img src={item.image} alt={item.title} />
+            <div>
+              <h3>{item.title}</h3>
+              <p>Quantity: {item.qty}</p>
+              <div className="price-row">
+                <span className="price">Rs {price * item.qty}</span>
+                <span className="old">Rs {oldPrice * item.qty}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
 
-                        <div className="toast-actions">
-                            <button
-                                className="toast-btn outline"
-                                onClick={() => navigate("/")}
-                            >
-                                Back to Home
-                            </button>
+const ProductSummary = ({ product, qty }) => {
+  const price = getPrice(product);
 
-                            <button
-                                className="toast-btn solid"
-                                onClick={() => alert("Order tracking coming soon")}
-                            >
-                                Track Order
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            )}
+  return (
+    <div className="product-summary">
+      <img src={product.image} alt={product.title} />
 
+      <div className="summary-info">
+        <h3>{product.title}</h3>
+        <p>Rating: {product.rating?.rate} | {product.rating?.count} Ratings</p>
+        <p className="qty">Quantity: {qty}</p>
 
-
+        <div className="price-row">
+          <span className="price">Rs {price}</span>
+          <span className="old">Rs {getOldPrice(price)}</span>
+          <span className="off">61% off</span>
         </div>
 
-    );
+        <p className="delivery">
+          Delivered by August 29 | <span>Free Delivery</span>
+        </p>
+        <p className="return">7 day return policy</p>
+      </div>
+    </div>
+  );
 };
+
+const AddressSection = ({
+  addresses,
+  isLoading,
+  selectedAddress,
+  selectedAddressId,
+  onSelectAddress,
+  onManageAddress,
+  showOtherAddresses,
+  onToggleOtherAddresses,
+}) => {
+  const defaultAddress = addresses.find((address) => address.isDefault);
+  const otherAddresses = addresses.filter((address) => !address.isDefault);
+  const hasMultipleAddresses = addresses.length > 1;
+
+  return (
+    <div className="address-box">
+      <div className="address-header-row">
+        <h3>Personal Details</h3>
+        <button type="button" className="change-address-btn" onClick={onManageAddress}>
+          Manage Address
+        </button>
+      </div>
+
+      {isLoading && <p className="address-status">Loading saved addresses...</p>}
+
+      {!isLoading && addresses.length === 0 && (
+        <div className="address-empty">
+          <p>No saved address found. Add one in your profile to continue.</p>
+          <button type="button" className="address-add-btn" onClick={onManageAddress}>
+            Add Address
+          </button>
+        </div>
+      )}
+
+      {!isLoading && addresses.length > 0 && (
+        <div className="address-list">
+          {defaultAddress && (
+            <AddressCard
+              address={defaultAddress}
+              isSelected={selectedAddressId === defaultAddress._id}
+              onSelect={() => onSelectAddress(defaultAddress._id)}
+            />
+          )}
+
+          {hasMultipleAddresses && (
+            <button
+              type="button"
+              className="other-address-toggle"
+              onClick={() => onToggleOtherAddresses(!showOtherAddresses)}
+            >
+              {showOtherAddresses ? "Hide Other Addresses" : "Other Address"}
+            </button>
+          )}
+
+          {showOtherAddresses && otherAddresses.length > 0 && (
+            <div className="other-addresses-list">
+              {otherAddresses.map((address) => (
+                <AddressCard
+                  key={address._id}
+                  address={address}
+                  isSelected={selectedAddressId === address._id}
+                  onSelect={() => onSelectAddress(address._id)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {selectedAddress && (
+        <div className="selected-address-preview">
+          <h4>Delivering To</h4>
+          <p>{selectedAddress.fullName || selectedAddress.name}</p>
+          <p>{selectedAddress.phone}</p>
+          <p>
+            {selectedAddress.street || selectedAddress.address}, {selectedAddress.city}, {selectedAddress.state} -{" "}
+            {selectedAddress.zip || selectedAddress.pincode}
+            {selectedAddress.country ? `, ${selectedAddress.country}` : ""}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const AddressCard = ({ address, isSelected, onSelect }) => (
+  <label className={isSelected ? "payment-address-card selected" : "payment-address-card"}>
+    <div className="payment-address-top">
+      <input type="radio" name="selectedAddress" checked={isSelected} onChange={onSelect} />
+      <div>
+        <h4>{address.fullName || address.name}</h4>
+        <p>{address.phone}</p>
+      </div>
+    </div>
+
+    <p>
+      {address.street || address.address}, {address.city}, {address.state} - {address.zip || address.pincode}
+      {address.country ? `, ${address.country}` : ""}
+    </p>
+    {address.isDefault && <p className="address-meta">Default address</p>}
+  </label>
+);
+
+const PriceDetails = ({ summary }) => (
+  <div className="price-details">
+    <h3>Price Details</h3>
+
+    <div className="row">
+      <span>Price ({summary.totalItems} item)</span>
+      <span>Rs {summary.originalPrice}</span>
+    </div>
+
+    <div className="row">
+      <span>Discount</span>
+      <span className="green">- Rs {summary.discount}</span>
+    </div>
+
+    <div className="row">
+      <span>Delivery Charge</span>
+      <span className="green">Free</span>
+    </div>
+
+    <hr />
+
+    <div className="row total">
+      <span>Total Amount</span>
+      <span>Rs {summary.totalAmount}</span>
+    </div>
+  </div>
+);
 
 export default Payment;
