@@ -76,8 +76,21 @@ let home = async (req, res) => {
   }
 };
 
+let getUsers = async (req, res) => {
+  try {
+    const users = await User.find({ role: "user" })
+      .select("-password")
+      .sort({ createdAt: -1 });
+
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
 module.exports = {
   register,
   login,
   home,
+  getUsers,
 };

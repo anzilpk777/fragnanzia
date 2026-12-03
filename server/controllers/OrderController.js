@@ -84,4 +84,69 @@ const getOrdersByUser = async (req, res) => {
   }
 };
 
-module.exports = { createOrder, getOrdersByUser };
+const getAllOrders = async (req, res) => {
+  try {
+    const orders = await Order.find()
+      .populate("user", "name email phone")
+      .populate("orderItems.product")
+      .populate("shippingAddress")
+      .sort({ createdAt: -1 });
+
+    res.json(orders);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+const updateOrderStatus = async (req, res) => {
+  try {
+    const { deliveryStatus } = req.body;
+
+    const allowedStatuses = [
+      "Pending",
+      "Processing",
+      "Shipped",
+      "Out for Delivery",
+      "Delivered",
+      "Cancelled",
+      "Returned",
+      "Failed Delivery",
+    ];
+
+    if (!allowedStatuses.includes(deliveryStatus)) {
+      return res.status(400).json({ message: "Invalid delivery status" });
+    }
+
+    const updatePayload = { deliveryStatus };
+
+    if (deliveryStatus === "Delivered") {
+      updatePayload.deliveredAt = new Date();
+    }
+
+    if (deliveryStatus === "Returned") {
+      updatePayload.isReturned = true;
+      updatePayload.returnReason = req.body.returnReason || "Other";
+      updatePayload.returnStatus = "Requested";
+      updatePayload.returnedAt = new Date();
+    }
+
+    const order = await Order.findByIdAndUpdate(
+      req.params.orderId,
+      updatePayload,
+      { new: true }
+    )
+      .populate("user", "name email phone")
+      .populate("orderItems.product")
+      .populate("shippingAddress");
+
+    if (!order) {
+      return res.status(404).json({ message: "Order not found" });
+    }
+
+    res.json(order);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+module.exports = { createOrder, getOrdersByUser, getAllOrders, updateOrderStatus };

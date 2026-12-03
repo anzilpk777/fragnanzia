@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from "react";
-import axios from "axios";
+import Swal from "sweetalert2";
 import "../../style/dashboard.css";
-
-const PRODUCT_API = "http://localhost:5000/api/products";
-const CATEGORY_API = "http://localhost:5000/api/category";
+import { createProduct, getCategories } from "../../services/admin-api-services/AdminService";
 
 const AddProduct = () => {
   const [categories, setCategories] = useState([]);
@@ -39,7 +37,7 @@ const AddProduct = () => {
   const formSubmit = async (event) => {
     event.preventDefault();
     try {
-      await axios.post(PRODUCT_API, form);
+      await createProduct(form);
       setForm({
         title: "",
         price: "",
@@ -51,17 +49,25 @@ const AddProduct = () => {
         image: null,
       });
       setImageName("");
-      alert("Product uploaded successfully");
+      Swal.fire({
+        icon: "success",
+        title: "Success",
+        text: "Product uploaded successfully",
+      });
     } catch (error) {
       console.error(error?.response?.data || error.message);
-      alert(error?.response?.data?.message || "Upload failed");
+      Swal.fire({
+        icon: "error",
+        title: "Upload Failed",
+        text: error?.response?.data?.message || "Upload failed",
+      });
     }
   };
 
   useEffect(() => {
     const fetchCategories = async () => {
-      const res = await axios.get(CATEGORY_API);
-      setCategories(res.data);
+      const res = await getCategories();
+      setCategories(res || []);
     };
     fetchCategories();
   }, []);
@@ -76,7 +82,14 @@ const AddProduct = () => {
 
   return (
     <div className="add-product-container">
-      <form onSubmit={formSubmit}>
+      <div className="top-bar">
+        <div>
+          <p className="admin-eyebrow">Catalog</p>
+          <h2 className="admin-page-title">Add Product</h2>
+        </div>
+      </div>
+
+      <form onSubmit={formSubmit} className="classic-form">
         <div className="form-grid">
           <div className="form-group">
             <label>Product Title/Name</label>
@@ -131,12 +144,14 @@ const AddProduct = () => {
           <div className="upload-box">
             <input type="file" accept="image/*" onChange={inputFile} />
           </div>
-          {form.image && <p>Image selected: {imageName}</p>}
+          {form.image && <p className="muted-cell">Image selected: {imageName}</p>}
         </div>
 
-        <button className="submit-btn" type="submit">
-          Add Product
-        </button>
+        <div className="form-actions">
+          <button className="submit-btn" type="submit">
+            Add Product
+          </button>
+        </div>
       </form>
     </div>
   );

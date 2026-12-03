@@ -60,10 +60,7 @@ const Wishlist = () => {
 
                 <button
                   className="wishlist-cart-btn"
-                  onClick={() => {
-                    addToCart(product, 1);
-                    navigate("/cart");
-                  }}
+                  onClick={() => addToCart(product, 1)}
                 >
                   Add to Cart
                 </button>

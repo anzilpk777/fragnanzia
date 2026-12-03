@@ -1,9 +1,21 @@
 import React, { useState, useEffect } from "react";
+import Swal from "sweetalert2";
 import "../style/profile.css";
 import { FaEyeSlash } from "react-icons/fa";
-import axios from "axios";
 import { useSearchParams } from "react-router-dom";
 import { getAuthUserId } from "../utils/authSession";
+import {
+    createAddress,
+    deleteAddress,
+    getAddressesByUserId,
+    getOrdersByUserId,
+    getProfile,
+    setDefaultAddress,
+    updateAddress,
+    updateProfile,
+    cancelOrder,
+    returnOrder,
+} from "../services/user-api-service/UserService";
 
 const emptyAddressForm = {
     type: "Home",
@@ -39,7 +51,9 @@ const Profile = () => {
     const [addresses, setAddresses] = useState([]);
     const [orders, setOrders] = useState([]);
     const [ordersLoading, setOrdersLoading] = useState(false);
+    const [selectedOrder, setSelectedOrder] = useState(null);
     const [addressForm, setAddressForm] = useState(emptyAddressForm);
+    const [actionLoading, setActionLoading] = useState(false);
 
     /* Fetch profile + address */
 
@@ -67,10 +81,10 @@ const Profile = () => {
 
         try {
 
-            const res = await axios.get(`http://localhost:5000/api/profile/${user}`);
+            const res = await getProfile(user);
 
-            if (res.data) {
-                setProfile(res.data);
+            if (res) {
+                setProfile(res);
             }
 
         } catch (error) {
@@ -85,9 +99,9 @@ const Profile = () => {
 
         try {
 
-            const res = await axios.get(`http://localhost:5000/api/address/${user}`);
+            const res = await getAddressesByUserId(user);
 
-            setAddresses(res.data);
+            setAddresses(Array.isArray(res) ? res : []);
 
         } catch (error) {
 
@@ -103,9 +117,9 @@ const Profile = () => {
 
         try {
 
-            const res = await axios.get(`http://localhost:5000/api/orders/${user}`);
+            const res = await getOrdersByUserId(user);
 
-            setOrders(Array.isArray(res.data) ? res.data : []);
+            setOrders(Array.isArray(res) ? res : []);
 
         } catch (error) {
 
@@ -148,17 +162,23 @@ const Profile = () => {
 
         try {
 
-            const res = await axios.put(`http://localhost:5000/api/profile/${user}`, profile);
+            const res = await updateProfile(user, profile);
 
-            if (res.data?.data) {
-                setProfile(res.data.data);
+            if (res?.data) {
+                setProfile(res.data);
+            } else if (res) {
+                setProfile(res);
             }
 
             setIsEditing(false);
 
         } catch (error) {
 
-            alert(error?.response?.data?.message || "Profile update failed");
+            Swal.fire({
+                icon: "error",
+                title: "Profile Update Failed",
+                text: error?.response?.data?.message || "Profile update failed",
+            });
 
         }
 
@@ -210,9 +230,9 @@ const Profile = () => {
             };
 
             if (editingAddressId) {
-                await axios.put(`http://localhost:5000/api/address/${editingAddressId}`, payload);
+                await updateAddress(editingAddressId, payload);
             } else {
-                await axios.post("http://localhost:5000/api/address", payload);
+                await createAddress(payload);
             }
 
             setShowAddressForm(false);
@@ -221,7 +241,11 @@ const Profile = () => {
 
         } catch (error) {
 
-            alert(error?.response?.data?.message || "Address save failed");
+            Swal.fire({
+                icon: "error",
+                title: "Address Save Failed",
+                text: error?.response?.data?.message || "Address save failed",
+            });
 
         }
 
@@ -249,12 +273,16 @@ const Profile = () => {
 
         try {
 
-            await axios.delete(`http://localhost:5000/api/address/${addressId}`);
+            await deleteAddress(addressId);
             fetchAddress();
 
         } catch (error) {
 
-            alert(error?.response?.data?.message || "Address delete failed");
+            Swal.fire({
+                icon: "error",
+                title: "Address Delete Failed",
+                text: error?.response?.data?.message || "Address delete failed",
+            });
 
         }
 
@@ -264,14 +292,144 @@ const Profile = () => {
 
         try {
 
-            await axios.put(`http://localhost:5000/api/address/${addressId}/default`);
+            await setDefaultAddress(addressId);
             fetchAddress();
 
         } catch (error) {
 
-            alert(error?.response?.data?.message || "Default address update failed");
+            Swal.fire({
+                icon: "error",
+                title: "Default Address Failed",
+                text: error?.response?.data?.message || "Default address update failed",
+            });
 
         }
+
+    };
+
+    const getOrderItems = (order) => {
+
+        if (!order) return [];
+
+        if (Array.isArray(order.orderItems)) return order.orderItems;
+
+        if (order.orderItems) return [order.orderItems];
+
+        return order.items || [];
+
+    };
+
+    const getOrderStatus = (order) => order?.deliveryStatus || order?.status || "Pending";
+
+    const handleCancelOrder = async (orderId) => {
+        try {
+            const result = await Swal.fire({
+                title: "Cancel Order?",
+                text: "Are you sure you want to cancel this order?",
+                icon: "warning",
+                showCancelButton: true,
+                confirmButtonColor: "#d33",
+                cancelButtonColor: "#3085d6",
+                confirmButtonText: "Yes, Cancel Order"
+            });
+
+            if (result.isConfirmed) {
+                setActionLoading(true);
+                await cancelOrder(orderId);
+                setSelectedOrder(null);
+                fetchOrders();
+                Swal.fire({
+                    icon: "success",
+                    title: "Order Cancelled",
+                    text: "Your order has been cancelled successfully.",
+                });
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: "error",
+                title: "Cancellation Failed",
+                text: error?.response?.data?.message || "Failed to cancel order",
+            });
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const handleReturnOrder = async (orderId) => {
+        try {
+            const { value: returnReason } = await Swal.fire({
+                title: "Return Order",
+                text: "Please select a reason for returning this order:",
+                icon: "question",
+                input: "select",
+                inputOptions: {
+                    "Damaged Product": "Damaged Product",
+                    "Wrong Item Received": "Wrong Item Received",
+                    "Defective Product": "Defective Product",
+                    "Item Not as Described": "Item Not as Described",
+                    "Size/Color Mismatch": "Size/Color Mismatch",
+                    "Other": "Other"
+                },
+                inputPlaceholder: "Select a reason",
+                showCancelButton: true,
+                confirmButtonColor: "#0b3c49",
+                cancelButtonColor: "#757575",
+                confirmButtonText: "Return Order",
+                inputValidator: (value) => {
+                    return new Promise((resolve) => {
+                        if (value) {
+                            resolve();
+                        } else {
+                            resolve("You need to select a reason for returning the order.");
+                        }
+                    });
+                }
+            });
+
+            if (returnReason) {
+                setActionLoading(true);
+                await returnOrder(orderId, returnReason);
+                setSelectedOrder(null);
+                fetchOrders();
+                Swal.fire({
+                    icon: "success",
+                    title: "Return Initiated",
+                    text: "Your return request has been initiated successfully.",
+                });
+            }
+        } catch (error) {
+            Swal.fire({
+                icon: "error",
+                title: "Return Failed",
+                text: error?.response?.data?.message || "Failed to initiate return",
+            });
+        } finally {
+            setActionLoading(false);
+        }
+    };
+
+    const getAddressLine = (address) => {
+
+        if (!address) return "Address not available";
+
+        const name = address.fullName || address.name;
+        const phone = address.phone;
+        const street = address.street || address.address;
+        const city = address.city;
+        const state = address.state;
+        const pin = address.zip || address.pincode;
+
+        return [name, phone, street, city, state, pin].filter(Boolean).join(", ");
+
+    };
+
+    const trackerSteps = ["Pending", "Processing", "Shipped", "Out for Delivery", "Delivered"];
+
+    const getTrackerIndex = (status) => {
+
+        const index = trackerSteps.indexOf(status);
+
+        return index >= 0 ? index : 0;
 
     };
 
@@ -494,14 +652,15 @@ const Profile = () => {
                         </div>
                     ) : (
                         orders.map((order) => {
-                            const orderItems = Array.isArray(order.orderItems)
-                                ? order.orderItems
-                                : order.orderItems
-                                    ? [order.orderItems]
-                                    : order.items || [];
+                            const orderItems = getOrderItems(order);
 
                             return (
-                                <div className="order-card" key={order._id}>
+                                <button
+                                    className="order-card"
+                                    key={order._id}
+                                    type="button"
+                                    onClick={() => setSelectedOrder(order)}
+                                >
                                     <div className="order-card-header">
                                         <div>
                                             <h3>Order #{order._id.slice(-8)}</h3>
@@ -539,10 +698,136 @@ const Profile = () => {
                                         <p><strong>Payment:</strong> {order.paymentMethod}</p>
                                         <p><strong>Status:</strong> {order.paymentStatus || "Pending"}</p>
                                     </div>
-                                </div>
+                                </button>
                             );
                         })
                     )}
+                </div>
+
+            )}
+
+            {selectedOrder && (
+
+                <div className="modal-overlay" onClick={() => setSelectedOrder(null)}>
+                    <div className="modal-content order-detail-modal" onClick={(event) => event.stopPropagation()}>
+                        <div className="order-detail-header">
+                            <div>
+                                <p className="order-detail-label">Order Details</p>
+                                <h3>Order #{selectedOrder._id}</h3>
+                            </div>
+                            <button
+                                className="order-detail-close"
+                                type="button"
+                                onClick={() => setSelectedOrder(null)}
+                            >
+                                X
+                            </button>
+                        </div>
+
+                        <div className="order-detail-grid">
+                            <div>
+                                <span>Name</span>
+                                <strong>{selectedOrder.user?.name || profile?.name || "Customer"}</strong>
+                            </div>
+                            <div>
+                                <span>Order ID</span>
+                                <strong>{selectedOrder._id}</strong>
+                            </div>
+                            <div>
+                                <span>Amount</span>
+                                <strong>Rs {selectedOrder.totalPrice || selectedOrder.totalAmount || 0}</strong>
+                            </div>
+                            <div>
+                                <span>Status</span>
+                                <strong>{getOrderStatus(selectedOrder)}</strong>
+                            </div>
+                            <div>
+                                <span>Payment</span>
+                                <strong>{selectedOrder.paymentMethod} - {selectedOrder.paymentStatus || "Pending"}</strong>
+                            </div>
+                            <div>
+                                <span>Ordered On</span>
+                                <strong>{new Date(selectedOrder.createdAt).toLocaleString("en-IN")}</strong>
+                            </div>
+                        </div>
+
+                        <div className="order-detail-section">
+                            <h4>Delivery Address</h4>
+                            <p>{getAddressLine(selectedOrder.shippingAddress)}</p>
+                        </div>
+
+                        <div className="order-detail-section">
+                            <h4>Order Tracker</h4>
+                            <div className="order-tracker">
+                                {trackerSteps.map((step, index) => {
+                                    const currentIndex = getTrackerIndex(getOrderStatus(selectedOrder));
+                                    const isComplete = index <= currentIndex;
+
+                                    return (
+                                        <div className={isComplete ? "tracker-step complete" : "tracker-step"} key={step}>
+                                            <span></span>
+                                            <p>{step}</p>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div className="order-detail-section">
+                            <h4>Products</h4>
+                            <div className="order-detail-products">
+                                {getOrderItems(selectedOrder).map((item, index) => {
+                                    const product = item.product || item.productId || {};
+                                    const productTitle = product.title || item.title || "Product";
+                                    const productImage = product.image || item.image;
+                                    const productPrice = product.salePrice || product.price || item.salePrice || item.price;
+
+                                    return (
+                                        <div className="order-product" key={`${selectedOrder._id}-detail-${index}`}>
+                                            {productImage && <img src={productImage} alt={productTitle} />}
+                                            <div>
+                                                <h4>{productTitle}</h4>
+                                                <p>Quantity: {item.quantity || item.qty || 1}</p>
+                                                <p>Price: Rs {productPrice || 0}</p>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        {selectedOrder.isReturned && (
+                            <div className="order-detail-section return-details">
+                                <h4>Return Details</h4>
+                                <p><strong>Reason:</strong> {selectedOrder.returnReason || "Other"}</p>
+                                <p><strong>Status:</strong> <span className={`return-status-badge ${selectedOrder.returnStatus?.toLowerCase() || "requested"}`}>{selectedOrder.returnStatus || "Requested"}</span></p>
+                                {selectedOrder.returnedAt && (
+                                    <p><strong>Requested On:</strong> {new Date(selectedOrder.returnedAt).toLocaleString("en-IN")}</p>
+                                )}
+                            </div>
+                        )}
+
+                        <div className="order-detail-actions">
+                            {getOrderStatus(selectedOrder) !== "Delivered" && getOrderStatus(selectedOrder) !== "Cancelled" && getOrderStatus(selectedOrder) !== "Returned" && (
+                                <button
+                                    className="cancel-order-btn"
+                                    onClick={() => handleCancelOrder(selectedOrder._id)}
+                                    disabled={actionLoading}
+                                >
+                                    {actionLoading ? "Processing..." : "Cancel Order"}
+                                </button>
+                            )}
+                            {getOrderStatus(selectedOrder) === "Delivered" && !selectedOrder.isReturned && (
+                                <button
+                                    className="return-order-btn"
+                                    onClick={() => handleReturnOrder(selectedOrder._id)}
+                                    disabled={actionLoading}
+                                >
+                                    {actionLoading ? "Processing..." : "Return Order"}
+                                </button>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
             )}

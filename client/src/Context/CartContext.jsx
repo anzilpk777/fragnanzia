@@ -1,10 +1,9 @@
-import axios from "axios";
 import { createContext, useContext, useEffect, useState } from "react";
+import Swal from "sweetalert2";
 import { getAuthUserId } from "../utils/authSession";
+import { addCartItem, deleteCartItem, getCartByUserId, updateCartItemQty } from "../services/user-api-service/UserService";
 
 const CartContext = createContext();
-
-const CART_API_URL = "http://localhost:5000/api/cart";
 
 const getProductId = (item) => item?.productId || item?._id || item?.id || null;
 const getCartItemId = (item) => item?._id || item?.id || item?.productId || null;
@@ -21,11 +20,13 @@ const toCartPayload = (product, qty, userId) => ({
   price: product.price,
   salePrice: product.salePrice,
   image: product.image,
+  stockQuantity: product.quantity ?? product.stockQuantity,
   qty,
 });
 
 export const CartProvider = ({ children }) => {
   const [cartItems, setCartItems] = useState([]);
+  const cartCount = cartItems.reduce((sum, item) => sum + (Number(item.qty) || 1), 0);
 
   const refreshCart = async () => {
     const userId = getUserId();
@@ -35,8 +36,8 @@ export const CartProvider = ({ children }) => {
     }
 
     try {
-      const response = await axios.get(`${CART_API_URL}/${userId}`);
-      const savedItems = Array.isArray(response.data) ? response.data : [];
+      const response = await getCartByUserId(userId);
+      const savedItems = Array.isArray(response) ? response : [];
       setCartItems(savedItems);
       return savedItems;
     } catch (error) {
@@ -73,15 +74,32 @@ export const CartProvider = ({ children }) => {
     if (!productId) return;
 
     if (!userId) {
-      alert("Please login to add products to your cart.");
+      Swal.fire({
+        icon: "warning",
+        title: "Login Required",
+        text: "Please login to add products to your cart.",
+      });
       return;
     }
 
     try {
-      await axios.post(CART_API_URL, toCartPayload(product, qty, userId));
+      await addCartItem(toCartPayload(product, qty, userId));
       await refreshCart();
+      Swal.fire({
+        icon: "success",
+        title: "Added to Cart",
+        text: `${product.title} has been added to your cart.`,
+        timer: 1400,
+        showConfirmButton: false,
+      });
     } catch (error) {
       console.error("Cannot save cart item to database", error);
+      const message = error.response?.data?.message || "Could not add this product to your cart.";
+      Swal.fire({
+        icon: "error",
+        title: "Cart Error",
+        text: message,
+      });
     }
   };
 
@@ -96,10 +114,16 @@ export const CartProvider = ({ children }) => {
     }
 
     try {
-      await axios.put(`${CART_API_URL}/${cartItemId}`, { qty });
+      await updateCartItemQty(cartItemId, { qty });
       await refreshCart();
     } catch (error) {
       console.error("Cannot update cart item in database", error);
+      await refreshCart();
+      Swal.fire({
+        icon: "error",
+        title: "Cart Error",
+        text: error.response?.data?.message || "Could not update this cart item.",
+      });
     }
   };
 
@@ -114,7 +138,7 @@ export const CartProvider = ({ children }) => {
     }
 
     try {
-      await axios.delete(`${CART_API_URL}/${cartItemId}`);
+      await deleteCartItem(cartItemId);
       await refreshCart();
     } catch (error) {
       console.error("Cannot remove cart item from database", error);
@@ -123,7 +147,7 @@ export const CartProvider = ({ children }) => {
 
   return (
     <CartContext.Provider
-      value={{ cartItems, addToCart, removeFromCart, updateCartItem, refreshCart }}
+      value={{ cartItems, cartCount, addToCart, removeFromCart, updateCartItem, refreshCart }}
     >
       {children}
     </CartContext.Provider>

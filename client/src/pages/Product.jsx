@@ -1,7 +1,6 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useSearch } from "../Context/SearchContext";
-import { useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
 import { useWishlist } from "../Context/WishlistContext";
 import { FiHeart } from "react-icons/fi";
@@ -9,24 +8,33 @@ import arrowRight from "../assets/image/right.png";
 import arrowLeft from "../assets/image/left.png";
 import badge from "../assets/image/star.png";
 import "../style/product.css";
+import { getProducts } from "../services/admin-api-services/AdminService";
 
 const Product = () => {
   const [products, setProducts] = useState([]);
   const { searchTerm } = useSearch();
   const scrollRef = useRef(null);
-  const navigate = useNavigate();
   const { addToCart } = useCart();
   const { toggleWishlist, isInWishlist } = useWishlist();
+  const loadProducts = useEffectEvent(async () => {
+    try {
+      const data = await getProducts();
+      setProducts(data || []);
+    } catch (error) {
+      console.error("Failed to load products", error);
+    }
+  });
 
   useEffect(() => {
-    fetch("http://localhost:5000/api/products")
-      .then(res => res.json())
-      .then(data => setProducts(data));
+    loadProducts();
   }, []);
 
-  const filteredProducts = products.filter(product =>
+  const filteredProducts = products.filter((product) =>
     product.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
+
+  const getSalePrice = (product) => Math.round(product.salePrice || product.price || 0);
+  const getOriginalPrice = (product) => Math.round(product.price || product.salePrice || 0);
 
   const scroll = (direction) => {
     if (!scrollRef.current) return;
@@ -40,8 +48,6 @@ const Product = () => {
     <>
       <section>
         <div className="featured-collections">
-
-          {/* HEADER */}
           <article>
             <div className="featured-collection_head">
               <h1 className="featured-collection_title">
@@ -65,13 +71,12 @@ const Product = () => {
             </div>
           </article>
 
-          {/* PRODUCTS */}
           <article>
             <div
               className="featured-collection_products-carousel"
               ref={scrollRef}
             >
-              {filteredProducts.slice(0, 6).map(product => (
+              {filteredProducts.slice(0, 6).map((product) => (
                 <div
                   className="featured-collection_products-card"
                   key={product._id}
@@ -102,34 +107,36 @@ const Product = () => {
                     </h1>
 
                     <div className="featured-collection_products-price-group">
-                      <h1 className="featured-collection_products-price-new">
-                        Rs {Math.round(product.price * 80)}
-                      </h1>
-                      <h1 className="featured-collection_products-price-old">
-                        Rs {Math.round(product.price * 120)}
-                      </h1>
+                      <div className="price-item sale">
+                        <span>Sale Price</span>
+                        <h1 className="featured-collection_products-price-new">
+                          Rs {getSalePrice(product)}
+                        </h1>
+                      </div>
+                      {product.salePrice && product.salePrice < product.price && (
+                        <div className="price-item mrp">
+                          <span>MRP</span>
+                          <h1 className="featured-collection_products-price-old">
+                            Rs {getOriginalPrice(product)}
+                          </h1>
+                        </div>
+                      )}
                     </div>
                   </div>
 
                   <button
                     className="featured-collection_products-button"
-                    onClick={() => {
-                      addToCart(product, 1);
-                      navigate("/cart");
-                    }}
+                    onClick={() => addToCart(product, 1)}
                   >
                     Add to Cart
                   </button>
-
-
                 </div>
               ))}
             </div>
           </article>
-
         </div>
       </section>
-      <section class="brand-quote">
+      <section className="brand-quote">
         <p>
           "It's an art. A craft. A science. At Fragranza, we're in the business of
           creating memories that last forever through our fragrances."

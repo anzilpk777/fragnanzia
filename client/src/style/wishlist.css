@@ -122,6 +122,8 @@
 
 .wishlist-price-row del {
   color: #888;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 2px;
 }
 
 .wishlist-cart-btn {

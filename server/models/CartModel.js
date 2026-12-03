@@ -15,6 +15,7 @@ const cartSchema = new mongoose.Schema({
   price: Number,
   salePrice: Number,
   image: String,
+  stockQuantity: Number,
   qty: { type: Number, default: 1 },
 }, { timestamps: true });
 

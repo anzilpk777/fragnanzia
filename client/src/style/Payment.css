@@ -57,7 +57,8 @@
 
 .old {
   color: #777;
-  text-decoration: line-through;
+  text-decoration-line: line-through;
+  text-decoration-thickness: 2px;
 }
 
 .off,

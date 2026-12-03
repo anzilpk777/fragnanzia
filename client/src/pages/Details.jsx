@@ -1,33 +1,39 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useCart } from "../Context/CartContext";
+import { useWishlist } from "../Context/WishlistContext";
+import { FiHeart } from "react-icons/fi";
 import "../style/product.css";
+import { getProductById } from "../services/admin-api-services/AdminService";
 
 const Details = () => {
 
   const { id } = useParams();
   const navigate = useNavigate();
   const { addToCart } = useCart();
+  const { toggleWishlist, isInWishlist } = useWishlist();
 
   const [product, setProduct] = useState(null);
   const [qty, setQty] = useState(1);
 
   useEffect(() => {
+    const loadProduct = async () => {
+      try {
+        const data = await getProductById(id);
+        setProduct(data || null);
+      } catch (error) {
+        console.error("Failed to load product details", error);
+      }
+    };
 
-    fetch("http://localhost:5000/api/products")
-      .then(res => res.json())
-      .then(data => {
-
-        const selectedProduct = data.find(p => p._id === id);
-
-        setProduct(selectedProduct);
-
-      })
-
-
+    loadProduct();
   }, [id]);
 
   if (!product) return <h2>Loading...</h2>;
+
+  const salePrice = Math.round(product.salePrice || product.price || 0);
+  const originalPrice = Math.round(product.price || product.salePrice || 0);
+  const hasDiscount = product.salePrice && product.salePrice < product.price;
 
   return (
     <div className="details-page">
@@ -45,6 +51,13 @@ const Details = () => {
           <div className="image-and-buttons">
 
             <div className="main-image">
+              <button
+                className={isInWishlist(product) ? "wishlist-heart active" : "wishlist-heart"}
+                onClick={() => toggleWishlist(product)}
+                aria-label={isInWishlist(product) ? "Remove from wishlist" : "Add to wishlist"}
+              >
+                <FiHeart />
+              </button>
               <img src={product.image} alt={product.title} />
             </div>
 
@@ -60,10 +73,7 @@ const Details = () => {
             <div>
               <button
                 className="cart-btn"
-                onClick={() => {
-                  addToCart(product, qty);
-                  navigate("/cart");
-                }}
+                onClick={() => addToCart(product, qty)}
               >
                 Add to Cart
               </button>
@@ -93,17 +103,17 @@ const Details = () => {
 
           <div className="price-row">
 
-            <span className="price-big">
-              Rs {Math.round(product.price)}
-            </span>
+            <div className="details-price-item">
+              <span>Sale Price</span>
+              <strong className="price-big">Rs {salePrice}</strong>
+            </div>
 
-            <span className="price-old">
-              Rs {Math.round(product.salePrice)}
-            </span>
-
-            {/* <span className="discount">
-              61% off
-            </span> */}
+            {hasDiscount && (
+              <div className="details-price-item">
+                <span>MRP</span>
+                <del className="price-old">Rs {originalPrice}</del>
+              </div>
+            )}
 
           </div>
 

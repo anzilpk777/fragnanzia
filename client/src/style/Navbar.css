@@ -7,9 +7,8 @@
 
 .navbar {
   width: 100%;
-  max-width: 1400px;
   min-height: 70px;
-  margin: 0 auto;
+  margin: 0;
   padding: 0 24px;
   display: flex;
   align-items: center;
@@ -170,6 +169,63 @@
   font-weight: 700;
   line-height: 18px;
   text-align: center;
+}
+
+.account-menu-wrap {
+  position: relative;
+}
+
+.account-trigger {
+  background: #ffffff;
+}
+
+.account-menu {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  z-index: 1000;
+  min-width: 140px;
+  padding: 8px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+.account-menu button {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #111827;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu button:hover {
+  background: #f3f4f6;
+  color: #0a3d62;
+}
+
+.signin-btn {
+  padding: 10px 20px;
+  border: none;
+  border-radius: 6px;
+  background: #0a3d62;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+  white-space: nowrap;
+}
+
+.signin-btn:hover {
+  background: #083c52;
 }
 
 .menu-icon {

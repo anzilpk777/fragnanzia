@@ -1,83 +1,167 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
+import Swal from "sweetalert2";
 import "../../style/dashboard.css";
-
-const API = "http://localhost:5000/api/category";
+import {
+  createCategory,
+  getCategories,
+  updateCategory,
+  deleteCategory,
+} from "../../services/admin-api-services/AdminService";
 
 const AddCategory = () => {
-
   const [categories, setCategories] = useState([]);
   const [drawerOpen, setDrawerOpen] = useState(false);
-
+  const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState({
     title: "",
-    description: ""
+    description: "",
   });
 
-  
+  const fetchCategories = async () => {
+    try {
+      const res = await getCategories();
+      setCategories(Array.isArray(res) ? res : []);
+    } catch (error) {
+      console.log(error.response?.data || error.message);
+    }
+  };
 
   useEffect(() => {
-    console.log(categories);
-  }, [categories]);
+    fetchCategories();
+  }, []);
 
   const handleChange = (e) => {
-    // const { name, value, type, checked } = e.target;
-    // setForm({
-    //   ...form,
-    //   [name]: type === "checkbox" ? checked : value
-    // });
-    setForm(prev => ({ ...prev, [e.target.name]: e.target.value }))
-    // console.log(form);
-
+    setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // console.log(form);
 
     try {
-      const response = await axios.post(API, form);
-      // alert(response.data.message)
-      console.log(response.data);
-      
-      setCategories(prev=>([...prev,response.data]))
-      // fetchCategories();
+      if (editingId) {
+        // Update existing category
+        const response = await updateCategory(editingId, form);
+        const updatedCategory = response.category || response;
+
+        setCategories((prev) =>
+          prev.map((cat) => (cat._id === editingId ? updatedCategory : cat))
+        );
+
+        Swal.fire({
+          icon: "success",
+          title: "Updated",
+          text: "Category updated successfully",
+        });
+        setEditingId(null);
+      } else {
+        // Create new category
+        const response = await createCategory(form);
+        const newCategory = response.category || response;
+
+        setCategories((prev) => [...prev, newCategory]);
+        Swal.fire({
+          icon: "success",
+          title: "Created",
+          text: "Category added successfully",
+        });
+      }
+
       setDrawerOpen(false);
       setForm({
         title: "",
         description: "",
-
       });
     } catch (error) {
-      console.log(error.response.data.message);
+      console.log(error.response?.data?.message || error.message);
+      Swal.fire({
+        icon: "error",
+        title: "Error",
+        text: "Failed to save category",
+      });
     }
+  };
+
+  const handleEditClick = (category) => {
+    setEditingId(category._id);
+    setForm({
+      title: category.title,
+      description: category.description || "",
+    });
+    setDrawerOpen(true);
+  };
+
+  const handleDeleteCategory = async (categoryId) => {
+    Swal.fire({
+      title: "Delete Category?",
+      text: "Are you sure you want to delete this category?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#3085d6",
+      confirmButtonText: "Yes, delete it!",
+    }).then(async (result) => {
+      if (result.isConfirmed) {
+        try {
+          await deleteCategory(categoryId);
+          setCategories((prev) => prev.filter((cat) => cat._id !== categoryId));
+          Swal.fire({
+            icon: "success",
+            title: "Deleted",
+            text: "Category deleted successfully",
+          });
+        } catch (error) {
+          console.log(error.response?.data || error.message);
+          Swal.fire({
+            icon: "error",
+            title: "Error",
+            text: "Failed to delete category",
+          });
+        }
+      }
+    });
+  };
+
+  const handleDrawerClose = () => {
+    setDrawerOpen(false);
+    setEditingId(null);
+    setForm({
+      title: "",
+      description: "",
+    });
+  };
+
+  const handleAddNewCategory = () => {
+    setEditingId(null);
+    setForm({
+      title: "",
+      description: "",
+    });
+    setDrawerOpen(true);
   };
 
   return (
     <div className="dashboard-wrapper">
-
-      {/* TOP BAR */}
       <div className="top-bar">
+        <div>
+          <p className="admin-eyebrow">Catalog</p>
+          <h2 className="admin-page-title">Categories</h2>
+        </div>
+
         <div className="btn-group">
           <button className="light-btn">Export</button>
           <button className="light-btn">Import</button>
+          <button className="add-btn" onClick={handleAddNewCategory}>
+            + Add Category
+          </button>
         </div>
-
-        <button className="add-btn" onClick={() => setDrawerOpen(true)}>
-          + Add Category
-        </button>
       </div>
 
-      {/* FILTER BAR */}
       <div className="filter-bar">
         <input placeholder="Search category" className="filter-input" />
-        <select className="filter-select"><option>Category</option></select>
-        <select className="filter-select"><option>Price</option></select>
         <button className="filter-btn">Filter</button>
         <button className="reset-btn">Reset</button>
       </div>
 
-      {/* TABLE */}
       <div className="table-card">
         <table className="product-table">
           <thead>
@@ -89,17 +173,37 @@ const AddCategory = () => {
               <th>Status</th>
             </tr>
           </thead>
+
           <tbody>
             {categories.length === 0 ? (
               <tr>
-                <td colSpan="5" className="empty">No categories available</td>
+                <td colSpan="5" className="empty">
+                  No categories available
+                </td>
               </tr>
             ) : (
-              categories.map((c) => (
-                <tr >
-                  <td>{c.title}</td>
-                  <td>{c.description}</td>
-
+              categories.map((category) => (
+                <tr key={category._id || category.title}>
+                  <td>{category.title}</td>
+                  <td>{category.description || "No description"}</td>
+                  <td>Root</td>
+                  <td className="actions">
+                    <button
+                      className="edit-btn"
+                      onClick={() => handleEditClick(category)}
+                    >
+                      edit
+                    </button>
+                    <button
+                      className="delete-btn"
+                      onClick={() => handleDeleteCategory(category._id)}
+                    >
+                      delete
+                    </button>
+                  </td>
+                  <td>
+                    <span className="status active">Active</span>
+                  </td>
                 </tr>
               ))
             )}
@@ -107,17 +211,19 @@ const AddCategory = () => {
         </table>
       </div>
 
-
-
-      {/* RIGHT DRAWER */}
       <div className={`drawer ${drawerOpen ? "open" : ""}`}>
         <div className="drawer-header">
-          <h2>Add Category</h2>
-          <button onClick={() => setDrawerOpen(false)}>✕</button>
+          <h2>{editingId ? "Edit Category" : "Add Category"}</h2>
+          <button
+            className="drawer-close"
+            type="button"
+            onClick={handleDrawerClose}
+          >
+            X
+          </button>
         </div>
 
         <form onSubmit={handleSubmit} className="drawer-form">
-
           <label>Name</label>
           <input
             name="title"
@@ -130,44 +236,27 @@ const AddCategory = () => {
           <label>Description</label>
           <textarea
             name="description"
-            placeholder="Category Description"
+            placeholder="Category description"
             value={form.description}
             onChange={handleChange}
             rows="4"
             required
           />
 
-          {/* <label>Parent Category</label>
-          <input
-            name="parentCategory"
-            value={form.parentCategory}
-            onChange={handleChange}
-          />
-
-          <div className="variant-row">
-            <label>Variant</label>
-            <input
-              type="checkbox"
-              name="variant"
-              checked={form.variant}
-              onChange={handleChange}
-            />
-          </div> */}
-
           <div className="drawer-buttons">
-            <button type="button" className="cancel-btn" onClick={() => setDrawerOpen(false)}>
+            <button type="button" className="cancel-btn" onClick={handleDrawerClose}>
               Cancel
             </button>
             <button type="submit" className="add-btn">
-              Add Category
+              {editingId ? "Update Category" : "Add Category"}
             </button>
           </div>
-
         </form>
       </div>
 
-      {drawerOpen && <div className="overlay" onClick={() => setDrawerOpen(false)}></div>}
-
+      {drawerOpen && (
+        <div className="overlay" onClick={handleDrawerClose}></div>
+      )}
     </div>
   );
 };

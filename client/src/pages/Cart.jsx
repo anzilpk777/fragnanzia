@@ -43,8 +43,38 @@ const Cart = () => {
     return Math.round(((originalPrice - currentPrice) / originalPrice) * 100);
   };
 
+  const getStockAmount = (item) => {
+    const stock = item.stockQuantity ?? item.quantity ?? item.productId?.quantity;
+    const stockNumber = Number(stock);
+
+    return Number.isFinite(stockNumber) ? stockNumber : null;
+  };
+
+  const getRemainingStock = (item) => {
+    const stockAmount = getStockAmount(item);
+
+    if (stockAmount === null) {
+      return null;
+    }
+
+    return Math.max(stockAmount - (item.qty || 1), 0);
+  };
+
+  const isOverStock = (item) => {
+    const stockAmount = getStockAmount(item);
+
+    return stockAmount !== null && (item.qty || 1) > stockAmount;
+  };
+
   const increaseQty = (item) => {
-    updateCartItem(getItemId(item), (item.qty || 1) + 1);
+    const stockAmount = getStockAmount(item);
+    const nextQty = (item.qty || 1) + 1;
+
+    if (stockAmount !== null && nextQty > stockAmount) {
+      return;
+    }
+
+    updateCartItem(getItemId(item), nextQty);
   };
 
   const decreaseQty = (item) => {
@@ -101,6 +131,7 @@ const Cart = () => {
     0
   );
   const discount = priceTotal - totalAmount;
+  const hasStockIssue = cartItems.some(isOverStock);
 
   return (
     <div className="cart-page">
@@ -117,6 +148,10 @@ const Cart = () => {
             const currentPrice = getCurrentPrice(item);
             const originalPrice = getOriginalPrice(item);
             const discountPercent = getDiscountPercent(item);
+            const stockAmount = getStockAmount(item);
+            const remainingStock = getRemainingStock(item);
+            const overStock = isOverStock(item);
+            const canIncrease = stockAmount === null || itemQty < stockAmount;
 
             return (
               <article key={itemId} className="cart-card">
@@ -127,12 +162,33 @@ const Cart = () => {
                 <div className="cart-card-content">
                   <h3>{item.title}</h3>
 
+                  <p className="cart-stock">
+                    {remainingStock === null
+                      ? "Stock: Not available"
+                      : overStock
+                        ? `Only ${stockAmount} available`
+                        : `Stock left: ${remainingStock}`}
+                  </p>
+                  {overStock && (
+                    <p className="cart-stock-warning">
+                      Reduce quantity to continue checkout.
+                    </p>
+                  )}
+
                   <div className="cart-qty-control">
-                    <button type="button" onClick={() => decreaseQty(item)}>
+                    <button
+                      type="button"
+                      onClick={() => decreaseQty(item)}
+                      disabled={itemQty <= 1}
+                    >
                       -
                     </button>
                     <span>{itemQty}</span>
-                    <button type="button" onClick={() => increaseQty(item)}>
+                    <button
+                      type="button"
+                      onClick={() => increaseQty(item)}
+                      disabled={!canIncrease}
+                    >
                       +
                     </button>
                   </div>
@@ -166,6 +222,7 @@ const Cart = () => {
                       type="button"
                       className="cart-action-btn buy"
                       onClick={() => goToCheckout([{ ...item, qty: itemQty }])}
+                      disabled={overStock}
                     >
                       Buy
                     </button>
@@ -205,6 +262,7 @@ const Cart = () => {
             type="button"
             className="primary-cart-btn"
             onClick={() => goToCheckout(cartItems)}
+            disabled={hasStockIssue}
           >
             Proceed to Buy
           </button>

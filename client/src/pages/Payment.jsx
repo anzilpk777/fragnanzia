@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
+import Swal from "sweetalert2";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import axios from "axios";
 import "../style/Payment.css";
 import gpay from "../assets/image/gpay.png";
 import { useCart } from "../Context/CartContext";
 import { getAuthUserId } from "../utils/authSession";
-
-const API_URL = "http://localhost:5000/api";
+import { getProductById } from "../services/admin-api-services/AdminService";
+import { createOrder, getAddressesByUserId, getCartByUserId } from "../services/user-api-service/UserService";
 const PAYMENT_METHODS = [
   { label: "Google Pay", icon: "image" },
   { label: "Cash on delivery (cash/UPI)", icon: "Cash" },
@@ -74,8 +74,8 @@ const Payment = () => {
         }
 
         if (isCartCheckout) {
-          const res = await axios.get(`${API_URL}/cart/${userId}`);
-          let savedCartItems = Array.isArray(res.data) ? res.data : [];
+          let savedCartItems = await getCartByUserId(userId);
+          savedCartItems = Array.isArray(savedCartItems) ? savedCartItems : [];
 
           if (cartItemIds.length > 0) {
             savedCartItems = savedCartItems.filter((item) =>
@@ -89,8 +89,8 @@ const Payment = () => {
         }
 
         if (productId) {
-          const res = await axios.get(`${API_URL}/products/${productId}`);
-          setProduct(res.data || null);
+          const res = await getProductById(productId);
+          setProduct(res || null);
           setCartItems([]);
           return;
         }
@@ -121,8 +121,8 @@ const Payment = () => {
       setIsAddressLoading(true);
 
       try {
-        const res = await axios.get(`${API_URL}/address/${userId}`);
-        let savedAddresses = Array.isArray(res.data) ? res.data : [];
+        let savedAddresses = await getAddressesByUserId(userId);
+        savedAddresses = Array.isArray(savedAddresses) ? savedAddresses : [];
 
         const defaultAddress = savedAddresses.find((address) => address.isDefault);
 
@@ -150,20 +150,28 @@ const Payment = () => {
 
   const placeOrder = async () => {
     if (!userId) {
-      alert("Please login before placing an order.");
+      Swal.fire({
+        icon: "warning",
+        title: "Login Required",
+        text: "Please login before placing an order.",
+      });
       navigate("/login");
       return;
     }
 
     if (!selectedAddress) {
-      alert("Please select or add a delivery address before payment.");
+      Swal.fire({
+        icon: "warning",
+        title: "Address Required",
+        text: "Please select or add a delivery address before payment.",
+      });
       return;
     }
 
     setIsPlacingOrder(true);
 
     try {
-      await axios.post(`${API_URL}/orders`, {
+      await createOrder({
         userId,
         items: checkoutItems.map((item) => ({
           productId: getProductId(item),
@@ -183,7 +191,11 @@ const Payment = () => {
       setShowSuccess(true);
     } catch (error) {
       const message = error?.response?.data?.message || error?.message || "Could not place order";
-      alert(message);
+      Swal.fire({
+        icon: "error",
+        title: "Order Failed",
+        text: message,
+      });
     } finally {
       setIsPlacingOrder(false);
     }

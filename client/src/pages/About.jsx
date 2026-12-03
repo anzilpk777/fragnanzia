@@ -1,26 +1,21 @@
+import React from "react";
 import caucasian from "../assets/image/caucasian.png";
 import perfume from "../assets/image/perfume.png";
-
-
-import React from "react";
 import "../style/About.css";
 
 const About = () => {
   return (
-    <div className="about-container">
-      {/* TITLE */}
+    <main className="about-container">
       <div className="about-title">
         <h1>About Fragraniza</h1>
         <span>Home &gt; About</span>
       </div>
 
-      {/* CONTENT */}
-      <div className="about-section">
-        {/* LEFT TEXT */}
+      <section className="about-section">
         <div className="about-left">
           <p>
-            At Fragraniza, we believe that a perfume is more than just a scent—it
-            is a story, an art, and a science combined to create memories that
+            At Fragraniza, we believe that a perfume is more than just a scent-it's
+            a story, an art, and a science combined to create memories that
             linger. Our journey began with a vision to craft exquisite fragrances
             that capture the essence of individuality and elevate every moment
             into something timeless.
@@ -36,7 +31,7 @@ const About = () => {
           <p>
             Our commitment goes beyond creating fragrances. We aim to inspire
             confidence, evoke emotions, and celebrate uniqueness through every
-            drop we produce. Fragraniza isn’t just a brand—it’s a celebration of
+            drop we produce. Fragraniza isn't just a brand-it's a celebration of
             you, your style, and your moments.
           </p>
 
@@ -47,13 +42,16 @@ const About = () => {
           </p>
         </div>
 
-        {/* RIGHT IMAGES */}
         <div className="about-right">
-          <img src={perfume} alt="Perfume spray" />
-          <img src={caucasian} alt="Perfume bottle" />
+          <div className="about-image about-image-top">
+            <img src={perfume} alt="Perfume spray" />
+          </div>
+          <div className="about-image about-image-bottom">
+            <img src={caucasian} alt="Perfume bottle" />
+          </div>
         </div>
-      </div>
-    </div>
+      </section>
+    </main>
   );
 };
 

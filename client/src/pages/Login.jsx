@@ -1,21 +1,19 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import Swal from "sweetalert2";
 import { Link, useNavigate } from "react-router-dom";
 import "../style/login.css";
 import google from "../assets/icons/google.svg";
 import facebook from "../assets/icons/facebook.svg";
 import caucasian from "../assets/image/caucasian.png";
-import axios from "axios";
-import { isAuthSessionValid, setAuthSession } from "../utils/authSession";
+import { FiEyeOff, FiLock, FiUser } from "react-icons/fi";
+import { setAuthSession } from "../utils/authSession";
+import useAuth from "../hooks/useAuth";
+import { postLogin } from "../services/user-api-service/UserService";
 
 const Login = () => {
+  const { setAuth } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState({ email: "", password: "" });
-
-  useEffect(() => {
-    if (isAuthSessionValid()) {
-      navigate("/home");
-    }
-  }, [navigate]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -25,27 +23,44 @@ const Login = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await axios.post("http://localhost:5000/api/login", form);
-      const token = response?.data?.token;
-      const user = response?.data?.user;
+      const response = await postLogin(form);
+      const token = response?.token;
+      const user = response?.user;
+
       setAuthSession({ token, user });
-      alert("Login successful");
+      setAuth({
+        accessToken: token,
+        id: user?._id || user?.id,
+        image: user?.profileImage || user?.image || "",
+        name: user?.name || "",
+        role: user?.role || "",
+      });
+
+      Swal.fire({
+        icon: "success",
+        title: "Login Successful",
+        text: response?.message || "Login successful",
+      });
       navigate("/home");
     } catch (error) {
       const errorMessage =
         error?.response?.data?.message || error?.message || "Login failed";
-      alert(errorMessage);
+      Swal.fire({
+        icon: "error",
+        title: "Login Failed",
+        text: errorMessage,
+      });
     }
   };
 
   return (
-    <div className="sign_up_page">
+    <div className="sign_up_page login-page">
       <div className="sign_up_page-image_section">
         <img src={caucasian} alt="" className="sign_up_page-img" />
         <div className="sign_up_page-image_text">
           <h1 className="sign_up_page-image_title">Welcome Back!</h1>
           <p className="sign_up_page-image_description">
-            Sign in to access your account and continue shopping with Fragranza.
+            Glad to see you again! Access your account to explore more
           </p>
         </div>
       </div>
@@ -61,23 +76,27 @@ const Login = () => {
         </div>
 
         <p className="sign_up_page-create_account_with_email_text">
-          Or sign in with email
+          <span></span>
+          Or sign In with email
+          <span></span>
         </p>
 
         <div className="sign_up_page-create_account_details">
           <form onSubmit={handleSubmit}>
             <div className="sign_up_page-user_details">
               <div className="sign_up_page-user_input_groups">
-                <div className="sign_up_page-user_email_field">
+                <div className="sign_up_page-user_email_field login-input-wrap">
+                  <FiUser />
                   <input
                     type="email"
                     name="email"
                     value={form.email}
                     onChange={handleChange}
-                    placeholder="Enter your E - Mail"
+                    placeholder="Enter your username"
                   />
                 </div>
-                <div className="sign_up_page-user_password_field">
+                <div className="sign_up_page-user_password_field login-input-wrap">
+                  <FiLock />
                   <input
                     type="password"
                     name="password"
@@ -85,9 +104,13 @@ const Login = () => {
                     onChange={handleChange}
                     placeholder="Enter your password"
                   />
+                  <FiEyeOff className="login-password-eye" />
                 </div>
               </div>
             </div>
+            <button className="forgot-password-link" type="button">
+              Forgot Password?
+            </button>
             <button type="submit" className="sign_up_page-btn">
               Log In
             </button>

@@ -4,40 +4,48 @@ import { FiSearch } from "react-icons/fi";
 import { FiHeart } from "react-icons/fi";
 import { useSearch } from "../Context/SearchContext";
 import { useWishlist } from "../Context/WishlistContext";
-import { isAuthSessionValid } from "../utils/authSession";
+import { useCart } from "../Context/CartContext";
+import useAuth from "../hooks/useAuth";
+import { clearAuthSession } from "../utils/authSession";
 import cart from "../assets/icons/cart.svg";
 import bell from "../assets/icons/bell.svg";
 import user from "../assets/icons/user.svg";
 import "../style/Navbar.css";
 import { FiMenu, FiX } from "react-icons/fi";
+import { getProducts } from "../services/admin-api-services/AdminService";
 
 
 const Navbar = () => {
   const navigate = useNavigate();
   const { searchTerm, setSearchTerm } = useSearch();
   const { wishlistCount } = useWishlist();
+  const { cartCount } = useCart();
+  const { auth, setAuth } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   const [products, setProducts] = useState([]);
   const searchRef = useRef();
+  const accountRef = useRef();
+
+  const handleLogout = () => {
+    clearAuthSession();
+    setAuth({});
+    setAccountOpen(false);
+    navigate("/login");
+  };
 
   useEffect(() => {
-    const checkSession = () => {
-      if (!isAuthSessionValid()) {
-        navigate("/login");
+    const loadProducts = async () => {
+      try {
+        const data = await getProducts();
+        setProducts(data || []);
+      } catch (error) {
+        console.error("Failed to load products", error);
       }
     };
 
-    checkSession();
-    const sessionTimer = setInterval(checkSession, 60000);
-
-    return () => clearInterval(sessionTimer);
-  }, [navigate]);
-
-  useEffect(() => {
-    fetch("http://localhost:5000/api/products")
-      .then(res => res.json())
-      .then(data => setProducts(data));
+    loadProducts();
   }, []);
 
   // 🔍 FILTERED SEARCH RESULTS
@@ -56,6 +64,17 @@ const Navbar = () => {
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    const handleAccountClickOutside = (e) => {
+      if (accountRef.current && !accountRef.current.contains(e.target)) {
+        setAccountOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleAccountClickOutside);
+    return () => document.removeEventListener("mousedown", handleAccountClickOutside);
   }, []);
 
   return (
@@ -105,9 +124,11 @@ const Navbar = () => {
           </div>
 
 
-          <div className="icon-circle">
-            <img src={bell} alt="" onClick={() => navigate("/profile")}/>
-          </div>
+          {auth?.accessToken && (
+            <div className="icon-circle">
+              <img src={bell} alt="" onClick={() => navigate(auth?.role === "admin" ? "/admin/dashboard" : "/profile")}/>
+            </div>
+          )}
 
           <div className="icon-circle nav-heart" onClick={() => navigate("/wishlist")}>
             <FiHeart />
@@ -116,10 +137,41 @@ const Navbar = () => {
 
           <div className="icon-circle" onClick={() => navigate("/cart")}>
             <img src={cart} alt="" />
+            {cartCount > 0 && <span className="nav-badge">{cartCount}</span>}
           </div>
 
-          <div className="icon-circle"  >
-            <img src={user} alt="" />
+          <div className="account-menu-wrap" ref={accountRef}>
+            {auth?.accessToken ? (
+              <>
+                <button
+                  className="icon-circle account-trigger"
+                  type="button"
+                  onClick={() => setAccountOpen((open) => !open)}
+                  aria-label="Open account menu"
+                >
+                  <img src={user} alt="" />
+                </button>
+
+                {accountOpen && (
+                  <div className="account-menu">
+                    <button type="button" onClick={() => navigate(auth?.role === "admin" ? "/admin/dashboard" : "/profile")}>
+                      {auth?.role === "admin" ? "Dashboard" : "Profile"}
+                    </button>
+                    <button type="button" onClick={handleLogout}>
+                      Logout
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <button
+                className="signin-btn"
+                type="button"
+                onClick={() => navigate("/login")}
+              >
+                Sign In
+              </button>
+            )}
           </div>
 
           {/* HAMBURGER */}

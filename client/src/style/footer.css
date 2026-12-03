@@ -1,7 +1,7 @@
 .footer {
   background-color:  #8BB8BE;
 ;
-  padding: 60px 80px 20px;
+  padding: 42px 80px 20px;
   font-family: "Poppins", sans-serif;
 }
 
@@ -74,7 +74,7 @@
 
 @media (max-width: 600px) {
   .footer {
-    padding: 40px 20px;
+    padding: 32px 20px;
   }
 
   .footer-top {

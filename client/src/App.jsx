@@ -1,4 +1,4 @@
-import { Routes, Route, Outlet } from "react-router-dom";
+import { Routes, Route, Outlet, Navigate } from "react-router-dom";
 
 /* PAGES */
 import Login from "./pages/Login.jsx";
@@ -9,6 +9,7 @@ import Product from "./pages/Product.jsx";
 import ProductSlider from "./pages/ProductSlider.jsx";
 import Category from "./pages/Category.jsx";
 import Offer from "./pages/Offer.jsx";
+import FrameBanner from "./pages/FrameBanner.jsx";
 import Details from "./pages/Details.jsx";
 import Cart from "./pages/Cart.jsx";
 import Pshow from "./pages/Pshow.jsx";
@@ -19,8 +20,12 @@ import Wishlist from "./pages/Wishlist.jsx";
 /* COMPONENTS */
 import Navbar from "./Component/Navbar.jsx";
 import Footer from "./Component/Footer.jsx";
+import ProtectedRoute from "./Components/ProtectedRoute.jsx";
+import AdminProtect from "./components/AdminProtect.jsx";
 import Dashboard from "./pages/Admin/Dashboard.jsx";
 import AdminProduct from "./pages/Admin/AdminProduct.jsx";
+import AdminOrders from "./pages/Admin/AdminOrders.jsx";
+import AdminCustomers from "./pages/Admin/AdminCustomers.jsx";
 import AddProduct from "./pages/Admin/AddProduct.jsx";
 import AddCategory from "./pages/Admin/AddCategory.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -40,11 +45,27 @@ function App() {
     <Routes>
 
       {/* LOGIN / SIGNUP */}
-      <Route path="/" element={<Login />} />
       <Route path="/login" element={<Login />} />
       <Route path="/signup" element={<Signup />} />
 
-      {/* HOME PAGE */}
+      {/* HOME PAGE - DEFAULT ROUTE */}
+      <Route
+        path="/"
+        element={
+          <>
+            <Home />
+            <Features />
+            <Product />
+            <ProductSlider />
+            <Category />
+            <Offer />
+            <FrameBanner />
+            <Footer />
+          </>
+        }
+      />
+
+      {/* HOME PAGE ALIAS */}
       <Route
         path="/home"
         element={
@@ -55,6 +76,7 @@ function App() {
             <ProductSlider />
             <Category />
             <Offer />
+            <FrameBanner />
             <Footer />
           </>
         }
@@ -65,17 +87,49 @@ function App() {
         <Route path="/product/:id" element={<Details />} />
         <Route path="/cart" element={<Cart />} />
         <Route path="/pshow" element={<Pshow />} />
-        <Route path="/payment" element={<Payment />} />
         <Route path="/about" element={<About />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/wishlist" element={<Wishlist />} />
       </Route>
 
-      <Route path="/dash" element={<Dashboard />}>
+      {/* PROTECTED ROUTE - PAYMENT */}
+      <Route element={<NavbarLayout />}>
+        <Route path="/payment" element={
+          <ProtectedRoute>
+            <Payment />
+          </ProtectedRoute>
+        } />
       </Route>
-      <Route path="/Adminproducts" element={<AdminProduct />} />
-      <Route path="/Add" element={<AddProduct />} />
-      <Route path="/cat" element={<AddCategory/>}/>
+
+      
+
+      <Route path="/dash" element={
+        <AdminProtect>
+          <Dashboard />
+        </AdminProtect>
+      }>
+        <Route path="products" element={<AdminProduct />} />
+        <Route path="orders" element={<AdminOrders />} />
+        <Route path="customers" element={<AdminCustomers />} />
+        <Route path="add-product" element={<AddProduct />} />
+        <Route path="categories" element={<AddCategory />} />
+      </Route>
+
+     
+      <Route path="/admin/dashboard" element={
+        <AdminProtect>
+          <Dashboard />
+        </AdminProtect>
+      }>
+        <Route path="products" element={<AdminProduct />} />
+        <Route path="orders" element={<AdminOrders />} />
+        <Route path="customers" element={<AdminCustomers />} />
+        <Route path="add-product" element={<AddProduct />} />
+        <Route path="categories" element={<AddCategory />} />
+      </Route>
+      <Route path="/Adminproducts" element={<Navigate to="/dash/products" replace />} />
+      <Route path="/Add" element={<Navigate to="/dash/add-product" replace />} />
+      <Route path="/cat" element={<Navigate to="/dash/categories" replace />} />
 
 
 
