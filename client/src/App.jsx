@@ -20,7 +20,7 @@ import Wishlist from "./pages/Wishlist.jsx";
 /* COMPONENTS */
 import Navbar from "./Component/Navbar.jsx";
 import Footer from "./Component/Footer.jsx";
-import ProtectedRoute from "./Components/ProtectedRoute.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AdminProtect from "./components/AdminProtect.jsx";
 import Dashboard from "./pages/Admin/Dashboard.jsx";
 import AdminProduct from "./pages/Admin/AdminProduct.jsx";
